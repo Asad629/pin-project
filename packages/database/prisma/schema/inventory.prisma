@@ -1,0 +1,114 @@
+enum InventoryAction {
+  CREATED
+  EDITED
+  DELETED
+}
+
+model Inventory {
+  id                String   @id @default(uuid())
+  name              String
+  internalId        String?
+  quantityOnHand    Int      @default(0)
+  maxQuantityOnHand Int?
+  minThreshold      Int?
+  unit              String?
+  costPerUnit       Decimal? @db.Decimal(10, 2)
+  physicalLocation  String
+  coordinates       String?
+  levelId           String?
+
+  departmentId String
+  categoryId   String
+  supplierId   String?
+  equipmentId  String?
+  locationId   String?
+  tenantId     String
+  createdById  String
+
+  department Department         @relation(fields: [departmentId], references: [id])
+  category   InventoryCategory  @relation(fields: [categoryId], references: [id])
+  supplier   InventorySupplier? @relation(fields: [supplierId], references: [id])
+  equipment  Equipment?         @relation(fields: [equipmentId], references: [id])
+  location   Locations?         @relation(fields: [locationId], references: [id])
+  tenant     Tenant             @relation(fields: [tenantId], references: [id])
+  createdBy  User               @relation(fields: [createdById], references: [id])
+
+  notes Note[]         @relation("InventoryNotes")
+  media Media[]        @relation("InventoryMedia")
+  pins  Pin[]          @relation("InventoryPins")
+  logs  InventoryLog[] @relation("InventoryLog")
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([tenantId])
+  @@index([categoryId])
+  @@index([departmentId])
+  @@index([supplierId])
+  @@index([equipmentId])
+  @@index([internalId])
+  @@index([deletedAt])
+}
+
+model InventoryCategory {
+  id       String @id @default(uuid())
+  name     String
+  tenantId String
+
+  tenant    Tenant      @relation(fields: [tenantId], references: [id])
+  inventory Inventory[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([tenantId])
+  @@index([tenantId, name])
+  @@index([deletedAt])
+}
+
+model InventorySupplier {
+  id       String  @id @default(uuid())
+  name     String
+  logo     String?
+  tenantId String
+
+  tenant    Tenant      @relation(fields: [tenantId], references: [id])
+  inventory Inventory[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([tenantId])
+  @@index([tenantId, name])
+  @@index([name])
+  @@index([deletedAt])
+}
+
+model InventoryLog {
+  id             String          @id @default(uuid())
+  action         InventoryAction
+  isSystemAction Boolean         @default(false)
+
+  inventoryId String?
+  inventory   Inventory? @relation("InventoryLog", fields: [inventoryId], references: [id], onDelete: SetNull)
+
+  performedById String?
+  performedBy   User?   @relation(fields: [performedById], references: [id], onDelete: SetNull)
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  updatedFieldName String?
+  oldValue         String?
+  newValue         String?
+
+  createdAt DateTime @default(now())
+
+  @@index([inventoryId])
+  @@index([tenantId])
+  @@index([performedById])
+  @@index([createdAt])
+}

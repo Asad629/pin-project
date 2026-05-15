@@ -1,0 +1,438 @@
+name: deploy
+
+on:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: validate deploy branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Validate deploy branch
+        run: |
+          case "${GITHUB_REF_NAME}" in
+            main|staging) ;;
+            *)
+              echo "::error::Deploy workflow only supports main and staging. Selected: ${GITHUB_REF_NAME}"
+              exit 1
+              ;;
+          esac
+
+  changes:
+    name: detect deploy changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      web: ${{ steps.deploy-all.outputs.value == 'true' || steps.filter.outputs.web == 'true' || steps.filter.outputs.frontend_shared == 'true' || steps.filter.outputs.all == 'true' }}
+      tenant_mgmt: ${{ steps.deploy-all.outputs.value == 'true' || steps.filter.outputs.tenant_mgmt == 'true' || steps.filter.outputs.frontend_shared == 'true' || steps.filter.outputs.all == 'true' }}
+      server: ${{ steps.deploy-all.outputs.value == 'true' || steps.filter.outputs.server == 'true' || steps.filter.outputs.all == 'true' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Check for full deploy fallback
+        id: deploy-all
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
+            echo "reason=manual dispatch" >> "$GITHUB_OUTPUT"
+          elif [ -z "${BEFORE_SHA:-}" ] || [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
+            echo "reason=missing previous commit" >> "$GITHUB_OUTPUT"
+          elif ! git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
+            echo "reason=previous commit unavailable" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=false" >> "$GITHUB_OUTPUT"
+            echo "reason=changed files" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Detect changed paths
+        id: filter
+        if: steps.deploy-all.outputs.value != 'true'
+        uses: dorny/paths-filter@v4
+        with:
+          base: ${{ github.event.before }}
+          ref: ${{ github.sha }}
+          list-files: shell
+          filters: |
+            web:
+              - "apps/web/**"
+
+            tenant_mgmt:
+              - "apps/tenant-mgmt/**"
+
+            server:
+              - "apps/server/**"
+              - "packages/database/**"
+              - "buildspec.yml"
+
+            all:
+              - "package.json"
+              - "yarn.lock"
+              - ".yarnrc.yml"
+              - ".yarn/releases/**"
+              - "turbo.json"
+              - ".github/workflows/deploy.yml"
+              - "packages/contracts/**"
+              - "packages/typescript-config/**"
+
+            frontend_shared:
+              - "amplify.yml"
+              - "packages/query-keys/**"
+
+      - name: Summarize deploy surfaces
+        env:
+          ALL_CHANGED: ${{ steps.filter.outputs.all }}
+          DEPLOY_ALL: ${{ steps.deploy-all.outputs.value }}
+          DEPLOY_ALL_REASON: ${{ steps.deploy-all.outputs.reason }}
+          FRONTEND_SHARED_CHANGED: ${{ steps.filter.outputs.frontend_shared }}
+          SERVER_CHANGED: ${{ steps.filter.outputs.server }}
+          TENANT_MGMT_CHANGED: ${{ steps.filter.outputs.tenant_mgmt }}
+          WEB_CHANGED: ${{ steps.filter.outputs.web }}
+          WEB_FILES: ${{ steps.filter.outputs.web_files }}
+          TENANT_MGMT_FILES: ${{ steps.filter.outputs.tenant_mgmt_files }}
+          SERVER_FILES: ${{ steps.filter.outputs.server_files }}
+          ALL_FILES: ${{ steps.filter.outputs.all_files }}
+          FRONTEND_SHARED_FILES: ${{ steps.filter.outputs.frontend_shared_files }}
+        run: |
+          set -euo pipefail
+
+          web=false
+          tenant_mgmt=false
+          server=false
+
+          if [ "$DEPLOY_ALL" = "true" ] || [ "${WEB_CHANGED:-false}" = "true" ] || [ "${FRONTEND_SHARED_CHANGED:-false}" = "true" ] || [ "${ALL_CHANGED:-false}" = "true" ]; then
+            web=true
+          fi
+
+          if [ "$DEPLOY_ALL" = "true" ] || [ "${TENANT_MGMT_CHANGED:-false}" = "true" ] || [ "${FRONTEND_SHARED_CHANGED:-false}" = "true" ] || [ "${ALL_CHANGED:-false}" = "true" ]; then
+            tenant_mgmt=true
+          fi
+
+          if [ "$DEPLOY_ALL" = "true" ] || [ "${SERVER_CHANGED:-false}" = "true" ] || [ "${ALL_CHANGED:-false}" = "true" ]; then
+            server=true
+          fi
+
+          {
+            echo "### Deploy change detection"
+            echo ""
+            echo "- Reason: \`$DEPLOY_ALL_REASON\`"
+            echo "- Web: \`$web\`"
+            echo "- Tenant management: \`$tenant_mgmt\`"
+            echo "- Server: \`$server\`"
+            echo "- Full deploy fallback: \`$DEPLOY_ALL\`"
+            echo "- Frontend shared changed: \`$FRONTEND_SHARED_CHANGED\`"
+            echo "- Root/shared deploy files changed: \`$ALL_CHANGED\`"
+
+            echo ""
+            echo "<details><summary>Matched files</summary>"
+            echo ""
+            printf '%s\n' "$WEB_FILES" "$TENANT_MGMT_FILES" "$SERVER_FILES" "$ALL_FILES" "$FRONTEND_SHARED_FILES" \
+              | sed '/^$/d' \
+              | sort -u \
+              | sed 's/^/- `/' \
+              | sed 's/$/`/'
+            echo ""
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-web:
+    name: deploy web
+    needs: [validate, changes]
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    concurrency:
+      group: amplify-web-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::725940244612:role/pin-github-actions-amplify-deploy
+          aws-region: us-east-1
+
+      - name: Start Amplify deployment
+        id: start
+        env:
+          AMPLIFY_APP_ID: d1rn114wo66ziw
+          AMPLIFY_APP_NAME: web
+        run: |
+          set -euo pipefail
+
+          job_id="$(aws amplify start-job \
+            --region us-east-1 \
+            --app-id "$AMPLIFY_APP_ID" \
+            --branch-name "${{ github.ref_name }}" \
+            --job-type RELEASE \
+            --query 'jobSummary.jobId' \
+            --output text)"
+
+          echo "job-id=$job_id" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Started Amplify deployment"
+            echo ""
+            echo "- App: \`$AMPLIFY_APP_NAME\`"
+            echo "- Branch: \`${{ github.ref_name }}\`"
+            echo "- Job: \`$job_id\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wait for Amplify deployment
+        env:
+          AMPLIFY_APP_ID: d1rn114wo66ziw
+          AMPLIFY_APP_NAME: web
+          AMPLIFY_JOB_ID: ${{ steps.start.outputs.job-id }}
+        run: |
+          set -euo pipefail
+
+          for attempt in $(seq 1 120); do
+            set +e
+            status="$(aws amplify get-job \
+              --region us-east-1 \
+              --app-id "$AMPLIFY_APP_ID" \
+              --branch-name "${{ github.ref_name }}" \
+              --job-id "$AMPLIFY_JOB_ID" \
+              --query 'job.summary.status' \
+              --output text 2>amplify-status.err)"
+            status_exit=$?
+            set -e
+
+            if [ "$status_exit" -ne 0 ]; then
+              echo "[$attempt/120] $AMPLIFY_APP_NAME $AMPLIFY_JOB_ID: status unavailable, retrying"
+              cat amplify-status.err
+              sleep 15
+              continue
+            fi
+
+            echo "[$attempt/120] $AMPLIFY_APP_NAME $AMPLIFY_JOB_ID: $status"
+
+            case "$status" in
+              SUCCEED)
+                echo "Amplify deployment succeeded." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+                ;;
+              FAILED|CANCELLED|CANCELED)
+                echo "Amplify deployment ended with status: $status" >> "$GITHUB_STEP_SUMMARY"
+                aws amplify get-job \
+                  --region us-east-1 \
+                  --app-id "$AMPLIFY_APP_ID" \
+                  --branch-name "${{ github.ref_name }}" \
+                  --job-id "$AMPLIFY_JOB_ID" \
+                  --query 'job.steps[?status!=`SUCCEED`].[stepName,status,logUrl]' \
+                  --output table || true
+                exit 1
+                ;;
+            esac
+
+            sleep 15
+          done
+
+          echo "Timed out waiting for Amplify deployment." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+  deploy-tenant-mgmt:
+    name: deploy tenant-mgmt
+    needs: [validate, changes]
+    if: needs.changes.outputs.tenant_mgmt == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    concurrency:
+      group: amplify-tenant-mgmt-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::725940244612:role/pin-github-actions-amplify-deploy
+          aws-region: us-east-1
+
+      - name: Start Amplify deployment
+        id: start
+        env:
+          AMPLIFY_APP_ID: d3qvefadule78q
+          AMPLIFY_APP_NAME: tenant-mgmt
+        run: |
+          set -euo pipefail
+
+          job_id="$(aws amplify start-job \
+            --region us-east-1 \
+            --app-id "$AMPLIFY_APP_ID" \
+            --branch-name "${{ github.ref_name }}" \
+            --job-type RELEASE \
+            --query 'jobSummary.jobId' \
+            --output text)"
+
+          echo "job-id=$job_id" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Started Amplify deployment"
+            echo ""
+            echo "- App: \`$AMPLIFY_APP_NAME\`"
+            echo "- Branch: \`${{ github.ref_name }}\`"
+            echo "- Job: \`$job_id\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wait for Amplify deployment
+        env:
+          AMPLIFY_APP_ID: d3qvefadule78q
+          AMPLIFY_APP_NAME: tenant-mgmt
+          AMPLIFY_JOB_ID: ${{ steps.start.outputs.job-id }}
+        run: |
+          set -euo pipefail
+
+          for attempt in $(seq 1 120); do
+            set +e
+            status="$(aws amplify get-job \
+              --region us-east-1 \
+              --app-id "$AMPLIFY_APP_ID" \
+              --branch-name "${{ github.ref_name }}" \
+              --job-id "$AMPLIFY_JOB_ID" \
+              --query 'job.summary.status' \
+              --output text 2>amplify-status.err)"
+            status_exit=$?
+            set -e
+
+            if [ "$status_exit" -ne 0 ]; then
+              echo "[$attempt/120] $AMPLIFY_APP_NAME $AMPLIFY_JOB_ID: status unavailable, retrying"
+              cat amplify-status.err
+              sleep 15
+              continue
+            fi
+
+            echo "[$attempt/120] $AMPLIFY_APP_NAME $AMPLIFY_JOB_ID: $status"
+
+            case "$status" in
+              SUCCEED)
+                echo "Amplify deployment succeeded." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+                ;;
+              FAILED|CANCELLED|CANCELED)
+                echo "Amplify deployment ended with status: $status" >> "$GITHUB_STEP_SUMMARY"
+                aws amplify get-job \
+                  --region us-east-1 \
+                  --app-id "$AMPLIFY_APP_ID" \
+                  --branch-name "${{ github.ref_name }}" \
+                  --job-id "$AMPLIFY_JOB_ID" \
+                  --query 'job.steps[?status!=`SUCCEED`].[stepName,status,logUrl]' \
+                  --output table || true
+                exit 1
+                ;;
+            esac
+
+            sleep 15
+          done
+
+          echo "Timed out waiting for Amplify deployment." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+  deploy-server:
+    name: deploy server
+    needs: [validate, changes]
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    concurrency:
+      group: codepipeline-server-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::725940244612:role/pin-github-actions-amplify-deploy
+          aws-region: us-east-1
+
+      - name: Start CodePipeline
+        id: start
+        run: |
+          set -euo pipefail
+
+          case "${GITHUB_REF_NAME}" in
+            main) pipeline="pinpoint-prod" ;;
+            staging) pipeline="pinpoint-st" ;;
+            *) echo "::error::Unsupported deploy branch: ${GITHUB_REF_NAME}" && exit 1 ;;
+          esac
+
+          execution_id="$(aws codepipeline start-pipeline-execution \
+            --region us-east-1 \
+            --name "$pipeline" \
+            --query pipelineExecutionId \
+            --output text)"
+
+          echo "pipeline=$pipeline" >> "$GITHUB_OUTPUT"
+          echo "execution-id=$execution_id" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Started CodePipeline"
+            echo ""
+            echo "- Pipeline: \`$pipeline\`"
+            echo "- Execution: \`$execution_id\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wait for CodePipeline
+        run: |
+          set -euo pipefail
+
+          pipeline="${{ steps.start.outputs.pipeline }}"
+          execution_id="${{ steps.start.outputs.execution-id }}"
+
+          for attempt in $(seq 1 80); do
+            set +e
+            status="$(aws codepipeline get-pipeline-execution \
+              --region us-east-1 \
+              --pipeline-name "$pipeline" \
+              --pipeline-execution-id "$execution_id" \
+              --query 'pipelineExecution.status' \
+              --output text 2>codepipeline-status.err)"
+            status_exit=$?
+            set -e
+
+            if [ "$status_exit" -ne 0 ]; then
+              echo "[$attempt/80] $pipeline $execution_id: status unavailable, retrying"
+              cat codepipeline-status.err
+              sleep 15
+              continue
+            fi
+
+            echo "[$attempt/80] $pipeline $execution_id: $status"
+
+            case "$status" in
+              Succeeded)
+                echo "CodePipeline succeeded." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+                ;;
+              Failed|Stopped|Stopping|Superseded|Cancelled|Canceled)
+                echo "CodePipeline ended with status: $status" >> "$GITHUB_STEP_SUMMARY"
+                aws codepipeline list-action-executions \
+                  --region us-east-1 \
+                  --pipeline-name "$pipeline" \
+                  --filter pipelineExecutionId="$execution_id" \
+                  --query 'actionExecutionDetails[?status!=`Succeeded`].[stageName,actionName,status,lastUpdateTime,errorDetails.message]' \
+                  --output table || true
+                exit 1
+                ;;
+            esac
+
+            sleep 15
+          done
+
+          echo "Timed out waiting for CodePipeline." >> "$GITHUB_STEP_SUMMARY"
+          exit 1

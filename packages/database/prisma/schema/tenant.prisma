@@ -1,0 +1,89 @@
+model Tenant {
+  id                        String                     @id @default(uuid())
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
+  name                      String
+  code                      String                     @unique
+  logoUrl                   String?
+  mappedInMapId             String
+  mappedInClientId          String
+  mappedInClientSecret      String
+  active                    Boolean                    @default(true)
+  plan                      String                     @default("standard")
+  timezone                  String                     @default("America/New_York")
+  mapDefaultBearing         Float                      @default(217)
+  mapDefaultZoom            Float                      @default(15)
+  mapDefaultPitch           Float                      @default(0)
+  mapMinZoom                Float                      @default(15)
+  showDispatchCallOption    Boolean                    @default(false)
+  dispatchPhoneNumber       String?
+  defaultQrDepartmentId     String?
+  roles                     Role[]
+  users                     User[]
+  refreshTokens             RefreshToken[]
+  userCredentials           UserCredentials[]
+  passwordResetTokens       PasswordResetToken[]
+  pins                      Pin[]
+  departments               Department[]
+  notes                     Note[]
+  pinLogs                   PinLog[]
+  pinLogFollowers           PinLogFollower[]
+  incidentLogFollowers      IncidentLogFollower[]
+  notifications             Notification[]
+  pinRecurrences            PinRecurrence[]
+  pinCompletions            PinCompletion[]
+  noteMentions              NoteMention[]
+  equipmentTypes            EquipmentType[]
+  manufacturers             Manufacturer[]
+  equipments                Equipment[]
+  locations                 Locations[]
+  checklistItems            ChecklistItem[]
+  media                     Media[]
+  pushTokens                PushToken[]
+  locationSyncLogs          LocationSyncLog[]
+  formFields                FormField[]
+  formFieldValues           FormFieldValue[]
+  levels                    TenantLevel[]
+  inventories               Inventory[]
+  inventorySuppliers        InventorySupplier[]
+  inventoryCategories       InventoryCategory[]
+  locationEmergencyContacts LocationEmergencyContact[]
+  userAutoFollowLocations   UserAutoFollowLocation[]
+  recurrenceFollowers       RecurrenceFollower[]
+  recurrenceMedias          RecurrenceMedia[]
+  recurrenceChecklistItems  RecurrenceChecklistItem[]
+  recurrenceFormFields      RecurrenceFormField[]
+  inventoryLogs             InventoryLog[]
+  equipmentLogs             EquipmentLog[]
+  pinGroups                 PinGroup[]
+  caseIdCounters            CaseIdCounter[]
+  incidents                 Incident[]
+  incidentReports           IncidentReport[]
+  incidentReportPersons     IncidentReportPerson[]
+  incidentLogs              IncidentLog[]
+  incidentCompletions       IncidentCompletion[]
+  projectPinCategories      ProjectPinCategory[]
+  projects                  Project[]
+  projectLogs               ProjectLog[]
+  dailySummaries            DailySummary[]
+  emailLogs                 EmailLog[]
+  auditLogs                 AuditLog[]
+}
+
+model TenantLevel {
+  id         String   @id @default(uuid())
+  tenantId   String
+  mappedinId String
+  name       String
+  shortName  String?
+  sortOrder  Int      @default(0)
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, mappedinId])
+  @@index([tenantId])
+  @@index([tenantId, sortOrder])
+}

@@ -1,0 +1,23 @@
+model Department {
+  id                  String          @id @default(uuid())
+  createdAt           DateTime        @default(now())
+  name                String
+  description         String?
+  color               String?
+  icon                String?
+  image               String?
+  deletedAt           DateTime?
+  users               User[]
+  pins                Pin[]           @relation("DepartmentPins")
+  equipment           Equipment[]
+  oldDepartmentLog    PinLog[]        @relation("LogOldDepartment")
+  newDepartmentLog    PinLog[]        @relation("LogNewDepartment")
+  tenantId            String
+  tenant              Tenant          @relation(fields: [tenantId], references: [id])
+  inventory           Inventory[]
+  templateRecurrences PinRecurrence[] @relation("RecurrenceDepartment")
+
+  @@index([tenantId])
+  @@index([tenantId, name])
+  @@index([deletedAt])
+}

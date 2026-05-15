@@ -1,0 +1,12 @@
+model DailySummary {
+  id        String   @id @default(uuid())
+  tenantId  String
+  date      DateTime @db.Date
+  data      Json
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, date])
+  @@index([tenantId])
+  @@index([date])
+}

@@ -1,0 +1,83 @@
+model Locations {
+  id                 String    @id @default(uuid())
+  mappedinLocationId String    @unique
+  name               String
+  building           String?
+  levelIds           String[]
+  tags               String[]
+  coordinates        String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  deletedAt          DateTime?
+
+  equipment              Equipment[]                @relation
+  pins                   Pin[]                      @relation("LocationPins")
+  incidents              Incident[]                 @relation("LocationIncidents")
+  media                  Media[]                    @relation("LocationMedia")
+  locationNotes          Note[]                     @relation("LocationNotes")
+  oldLocationLog         PinLog[]                   @relation("LogOldLocation")
+  newLocationLog         PinLog[]                   @relation("LogNewLocation")
+  incidentLogOldLocation IncidentLog[]              @relation("IncidentLogOldLocation")
+  incidentLogNewLocation IncidentLog[]              @relation("IncidentLogNewLocation")
+  tenantId               String
+  tenant                 Tenant                     @relation(fields: [tenantId], references: [id])
+  inventory              Inventory[]
+  templateRecurrences    PinRecurrence[]            @relation("RecurrenceLocation")
+  emergencyContacts      LocationEmergencyContact[]
+  autoFollowUsers        UserAutoFollowLocation[]
+
+  @@index([tenantId])
+  @@index([mappedinLocationId])
+  @@index([deletedAt])
+}
+
+model LocationEmergencyContact {
+  id         String    @id @default(uuid())
+  locationId String
+  tenantId   String
+  name       String?
+  title      String?
+  phone      String?
+  email      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  location Locations @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([locationId])
+  @@index([tenantId])
+  @@index([deletedAt])
+}
+
+model LocationSyncLog {
+  id       String   @id @default(uuid())
+  syncedAt DateTime @default(now())
+  status   String // 'success' | 'failed' | 'blocked'
+
+  created     Int @default(0)
+  updated     Int @default(0)
+  softDeleted Int @default(0)
+  restored    Int @default(0)
+  skipped     Int @default(0)
+  errors      Int @default(0)
+
+  apiLocationCount Int?
+  dbLocationCount  Int?
+
+  safetyBlockReason String?
+
+  createdLocations  String[]
+  updatedLocations  String[]
+  deletedLocations  String[]
+  restoredLocations String[]
+
+  errorMessage String?
+  tenantId     String
+  tenant       Tenant  @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([syncedAt])
+  @@index([status])
+}

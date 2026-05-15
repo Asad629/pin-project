@@ -1,0 +1,32 @@
+name: mobile
+
+on:
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "packages/contracts/**"
+      - "packages/query-keys/**"
+      - "packages/eslint-config/**"
+      - "packages/typescript-config/**"
+      - "package.json"
+      - "yarn.lock"
+      - ".yarnrc.yml"
+      - "turbo.json"
+      - ".github/workflows/mobile.yml"
+      - ".github/workflows/app-ci.yml"
+      - ".github/actions/yarn-install/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/app-ci.yml
+    secrets: inherit
+    with:
+      app-name: "@pin/mobile"
+      run-build: false

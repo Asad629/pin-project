@@ -1,0 +1,16 @@
+model PlatformAuditLog {
+  id           String   @id @default(uuid())
+  actorId      String
+  actorName    String
+  actorEmail   String
+  action       String
+  resource     String
+  resourceId   String?
+  resourceName String?
+  data         Json?
+  ipAddress    String?
+  occurredAt   DateTime @default(now())
+
+  @@index([occurredAt])
+  @@index([actorId])
+}

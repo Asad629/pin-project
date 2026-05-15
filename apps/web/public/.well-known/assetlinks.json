@@ -1,0 +1,32 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.americandream.pinpoint",
+      "sha256_cert_fingerprints": [
+        "29:AD:29:C3:D0:16:8E:10:CB:51:8D:35:B3:6A:19:BD:57:D5:6E:DC:AC:B4:A7:1B:66:D5:7F:2F:14:DE:E2:54"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.americandream.pinpoint.staging",
+      "sha256_cert_fingerprints": [
+        "29:AD:29:C3:D0:16:8E:10:CB:51:8D:35:B3:6A:19:BD:57:D5:6E:DC:AC:B4:A7:1B:66:D5:7F:2F:14:DE:E2:54"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.americandream.pinpoint.dev",
+      "sha256_cert_fingerprints": [
+        "29:AD:29:C3:D0:16:8E:10:CB:51:8D:35:B3:6A:19:BD:57:D5:6E:DC:AC:B4:A7:1B:66:D5:7F:2F:14:DE:E2:54"
+      ]
+    }
+  }
+]

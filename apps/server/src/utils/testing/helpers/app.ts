@@ -1,0 +1,37 @@
+import authRouter from "@/features/auth/auth";
+import departmentRouter from "@/features/department/department";
+import equipmentRouter from "@/features/equipment/equipment";
+import manufacturersRouter from "@/features/equipment/manufacturers";
+import incidentRouter from "@/features/incidents";
+import locationsRouter from "@/features/locations/index";
+import pinsRouter from "@/features/pins";
+import checklistRouter from "@/features/pins/checklist";
+import projectsRouter from "@/features/project";
+import rolesRouter from "@/features/roles";
+import seriesRouter from "@/features/series";
+import userRouter from "@/features/user/user";
+import { errorHandler } from "@/middleware/errorHandler";
+import { tenantMiddleware } from "@/middleware/tenant";
+import express from "express";
+export const getTestApp = () => {
+  const app = express();
+  app.use(express.json());
+  app.use(tenantMiddleware);
+  const prefix = "/api/v1";
+  app.use(`${prefix}/auth`, authRouter);
+  app.use(`${prefix}/users`, userRouter);
+  app.use(`${prefix}/departments`, departmentRouter);
+  app.use(`${prefix}/equipment`, equipmentRouter);
+  app.use(`${prefix}/manufacturers`, manufacturersRouter);
+  app.use(`${prefix}/locations`, locationsRouter);
+  app.use(`${prefix}/pins`, pinsRouter);
+  app.use(`${prefix}/series`, seriesRouter);
+  app.use(`${prefix}/checklist`, checklistRouter);
+  app.use(`${prefix}/incidents`, incidentRouter);
+  app.use(`${prefix}/roles`, rolesRouter);
+  app.use(`${prefix}/projects`, projectsRouter);
+  app.use(errorHandler);
+  return app;
+};
+
+export const testApp = getTestApp();

@@ -1,0 +1,33 @@
+{
+  "name": "@pin/query-keys",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "ISC",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "react-native": "./src/index.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -w -p tsconfig.json --preserveWatchOutput",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "devDependencies": {
+    "@pin/eslint-config": "workspace:*",
+    "@pin/typescript-config": "workspace:*",
+    "eslint": "^9.28.0",
+    "prettier": "^3.8.3",
+    "typescript": "^5.9.3"
+  },
+  "files": [
+    "dist"
+  ]
+}

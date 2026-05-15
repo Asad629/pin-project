@@ -1,0 +1,58 @@
+name: mobile-ota-prod
+
+# Pushes to mobile-release-* branches publish OTA updates to the production channel.
+# Path filter ensures non-mobile changes (e.g. a server cherry-pick) on the same
+# branch don't trigger an OTA.
+
+on:
+  push:
+    branches:
+      - "mobile-release-**"
+    paths:
+      - "apps/mobile/**"
+      - "packages/contracts/**"
+      - "packages/query-keys/**"
+      - ".github/workflows/mobile-ota-prod.yml"
+
+jobs:
+  ota:
+    name: eas update / production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      EXPO_USE_FAST_RESOLVER: "true"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - uses: ./.github/actions/yarn-install
+        with:
+          node-version: "22"
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Lint
+        run: yarn turbo run lint --filter=@pin/mobile --output-logs=new-only
+
+      - name: EAS Update (iOS)
+        working-directory: apps/mobile
+        run: |
+          COMMIT_MSG=$(git log -1 --pretty=%B)
+          eas update --platform ios --channel production --environment production --message "$COMMIT_MSG"
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: EAS Update (Android)
+        working-directory: apps/mobile
+        run: |
+          COMMIT_MSG=$(git log -1 --pretty=%B)
+          eas update --platform android --channel production --environment production --message "$COMMIT_MSG"
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

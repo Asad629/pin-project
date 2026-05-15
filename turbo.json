@@ -1,0 +1,126 @@
+{
+  "$schema": "https://v2-9-8.turborepo.dev/schema.json",
+  "ui": "tui",
+  "tasks": {
+    "db:generate": {
+      "inputs": ["prisma/schema/**", "prisma.config.ts"],
+      "outputs": ["generated/**"],
+      "env": ["DATABASE_URL"],
+      "cache": false
+    },
+    "db:migrate": {
+      "env": ["DATABASE_URL"],
+      "cache": false
+    },
+    "db:deploy": {
+      "env": ["DATABASE_URL"],
+      "cache": false
+    },
+    "db:reset": {
+      "env": ["DATABASE_URL"],
+      "cache": false
+    },
+    "db:seed": {
+      "env": ["DATABASE_URL", "STREAM_API_KEY", "STREAM_API_SECRET"],
+      "cache": false
+    },
+    "db:studio": {
+      "env": ["DATABASE_URL"],
+      "cache": false,
+      "persistent": true
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"]
+    },
+    "@pin/database#build": {
+      "dependsOn": ["db:generate"],
+      "outputs": ["dist/**"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"]
+    },
+    "@pin/server#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": ["DATABASE_URL"]
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "@pin/server#lint": {
+      "dependsOn": ["^build"],
+      "env": ["DATABASE_URL"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "@pin/server#test": {
+      "dependsOn": ["^build"],
+      "outputs": [],
+      "env": [
+        "DATABASE_URL",
+        "REDIS_URL",
+        "JWT_TOKEN_SECRET",
+        "STREAM_API_KEY",
+        "STREAM_API_SECRET"
+      ]
+    },
+    "test:watch": {
+      "cache": false,
+      "persistent": true
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "@pin/server#typecheck": {
+      "dependsOn": ["^build"],
+      "env": ["DATABASE_URL"]
+    },
+    "format:check": {},
+    "format": {
+      "cache": false
+    },
+    "sentry:sourcemaps": {
+      "cache": false
+    },
+    "dev": {
+      "dependsOn": ["^db:generate"],
+      "cache": false,
+      "persistent": true
+    },
+    "@pin/server#dev": {
+      "with": ["@pin/contracts#dev", "@pin/query-keys#dev"],
+      "cache": false,
+      "persistent": true
+    },
+    "@pin/web#dev": {
+      "with": ["@pin/contracts#dev", "@pin/query-keys#dev"],
+      "cache": false,
+      "persistent": true
+    },
+    "@pin/mobile#dev": {
+      "with": ["@pin/contracts#dev", "@pin/query-keys#dev"],
+      "cache": false,
+      "persistent": true,
+      "interactive": true
+    },
+    "@pin/mobile#dev:clear": {
+      "with": ["@pin/contracts#dev", "@pin/query-keys#dev"],
+      "cache": false,
+      "persistent": true,
+      "interactive": true
+    },
+    "@pin/mobile#lint": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "@pin/mobile#build": {
+      "outputs": ["dist/**", "node_modules/.cache/metro/**"]
+    },
+    "clean": {
+      "cache": false
+    }
+  }
+}

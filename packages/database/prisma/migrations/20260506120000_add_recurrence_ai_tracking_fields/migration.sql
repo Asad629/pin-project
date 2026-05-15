@@ -1,0 +1,3 @@
+ALTER TABLE "PinRecurrence"
+ADD COLUMN "aiAssisted" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "aiModel" TEXT;

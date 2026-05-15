@@ -1,0 +1,33 @@
+model Media {
+  id           String    @id @default(uuid())
+  url          String
+  key          String?
+  fileName     String?
+  fileSize     Int?
+  mimeType     String?
+  uploadedById String?
+  visibility   String?
+  uploadedAt   DateTime  @default(now())
+  deletedAt    DateTime?
+
+  uploadedBy User? @relation(fields: [uploadedById], references: [id])
+
+  pins                Pin[]                @relation("PinMedia")
+  notes               Note[]               @relation("NoteMedia")
+  completions         PinCompletion[]      @relation("CompletionMedia")
+  equipment           Equipment[]          @relation("EquipmentMedia")
+  inventory           Inventory[]          @relation("InventoryMedia")
+  locations           Locations[]          @relation("LocationMedia")
+  incidents           Incident[]           @relation("IncidentMedia")
+  incidentCompletions IncidentCompletion[] @relation("IncidentCompletionMedia")
+  projects            Project[]            @relation("ProjectMedia")
+  tenantId            String
+  tenant              Tenant               @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([uploadedById])
+  @@index([uploadedAt])
+  @@index([url])
+  @@index([key])
+  @@index([deletedAt])
+}

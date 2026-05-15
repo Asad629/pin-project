@@ -1,0 +1,67 @@
+{
+  "name": "@pin/database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./tenant-context": {
+      "types": "./dist/src/tenant-context.d.ts",
+      "import": "./dist/src/tenant-context.js"
+    },
+    "./generated/client": {
+      "types": "./dist/generated/client.d.ts",
+      "import": "./dist/generated/client.js"
+    },
+    "./generated/enums": {
+      "types": "./dist/generated/enums.d.ts",
+      "import": "./dist/generated/enums.js"
+    },
+    "./generated/models": {
+      "types": "./dist/generated/models.d.ts",
+      "import": "./dist/generated/models.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json -f",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:reset": "yarn db:generate && yarn build && prisma migrate reset --force",
+    "db:seed": "yarn db:generate && yarn build && prisma db seed",
+    "db:studio": "prisma studio",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "clean": "rm -rf dist generated *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.2.0",
+    "@prisma/client": "^7.2.0",
+    "dotenv": "^17.2.3",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@mappedin/mappedin-js": "6.15.0",
+    "@pin/eslint-config": "workspace:*",
+    "@pin/typescript-config": "workspace:*",
+    "@types/pg": "^8.16.0",
+    "argon2": "^0.44.0",
+    "eslint": "^9.28.0",
+    "prettier": "^3.8.3",
+    "prisma": "^7.2.0",
+    "stream-chat": "^9.27.2",
+    "tsc-alias": "^1.8.3",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "uuid": "^13.0.0"
+  },
+  "files": [
+    "dist",
+    "prisma"
+  ]
+}

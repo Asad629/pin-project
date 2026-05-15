@@ -1,0 +1,18 @@
+model EmailLog {
+  id           String   @id @default(uuid())
+  tenantId     String
+  batchId      String?
+  recipientId  String?
+  recipient    String
+  templateName String
+  subject      String
+  error        String?
+  createdAt    DateTime @default(now())
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([batchId])
+  @@index([recipient])
+  @@index([templateName])
+  @@index([createdAt])
+}

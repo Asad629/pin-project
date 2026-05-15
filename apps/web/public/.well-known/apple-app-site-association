@@ -1,0 +1,54 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "S7Q8YJ6YQD.com.americandream.pinpoint",
+          "S7Q8YJ6YQD.com.americandream.pinpoint.staging",
+          "S7Q8YJ6YQD.com.americandream.pinpoint.dev"
+        ],
+        "components": [
+          {
+            "/": "/pins/*"
+          },
+          {
+            "/": "/equipment/*"
+          },
+          {
+            "/": "/inventory/*"
+          },
+          {
+            "/": "/locations/*"
+          },
+          {
+            "/": "/incidents/*"
+          },
+          {
+            "/": "/groups/*"
+          },
+          {
+            "/": "/overview/*"
+          },
+          {
+            "/": "/chat/*"
+          },
+          {
+            "/": "/media-viewer/*"
+          },
+          {
+            "/": "/request/*",
+            "exclude": true
+          },
+          {
+            "/": "/login",
+            "exclude": true
+          },
+          {
+            "/": "/auth/*",
+            "exclude": true
+          }
+        ]
+      }
+    ]
+  }
+}

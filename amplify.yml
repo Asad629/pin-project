@@ -1,0 +1,46 @@
+version: 1
+applications:
+  - appRoot: apps/tenant-mgmt
+    frontend:
+      buildPath: /
+      phases:
+        preBuild:
+          commands:
+            - corepack enable
+            - yarn install --immutable
+            - echo "CLERK_SECRET_KEY=$CLERK_SECRET_KEY" >> apps/tenant-mgmt/.env.production
+            - echo "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY" >> apps/tenant-mgmt/.env.production
+            - echo "NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL" >> apps/tenant-mgmt/.env.production
+        build:
+          commands:
+            - yarn turbo run build --filter=@pin/tenant-mgmt
+      artifacts:
+        baseDirectory: apps/tenant-mgmt/.next
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - .yarn/cache/**/*
+          - .yarn/install-state.gz
+          - apps/tenant-mgmt/.next/cache/**/*
+  - appRoot: apps/web
+    frontend:
+      buildPath: /
+      phases:
+        preBuild:
+          commands:
+            - corepack enable
+            - yarn install --immutable
+        build:
+          commands:
+            - env | grep -E '^(BACKEND_URL|NEXT_PUBLIC_)' >> apps/web/.env.production
+            - yarn turbo run build --filter=@pin/web
+      artifacts:
+        baseDirectory: apps/web/.next
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - .yarn/cache/**/*
+          - .yarn/install-state.gz
+          - apps/web/.next/cache/**/*

@@ -1,0 +1,10 @@
+.expo/
+.turbo/
+android/
+assets/
+ios/
+node_modules/
+.yarn/
+*.lock
+.env*
+example.env

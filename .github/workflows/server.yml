@@ -1,0 +1,74 @@
+name: server
+
+on:
+  pull_request:
+    paths:
+      - "apps/server/**"
+      - "packages/database/**"
+      - "packages/contracts/**"
+      - "packages/eslint-config/**"
+      - "packages/typescript-config/**"
+      - "package.json"
+      - "yarn.lock"
+      - ".yarnrc.yml"
+      - "turbo.json"
+      - "buildspec.yml"
+      - ".github/workflows/server.yml"
+      - ".github/workflows/deploy.yml"
+      - ".github/actions/yarn-install/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci / @pin/server
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dev
+          POSTGRES_PASSWORD: devpass
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://dev:devpass@localhost:5432/pinpoint_test
+      REDIS_URL: redis://localhost:6379
+      JWT_TOKEN_SECRET: ci_test_secret
+      STREAM_API_KEY: fake_key
+      STREAM_API_SECRET: fake_secret_12345
+      TURBO_TELEMETRY_DISABLED: "1"
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+      # Sentry sourcemap upload runs from CodeBuild deploys; CI just verifies
+      # the build, so we skip the upload here.
+      SENTRY_AUTH_TOKEN: ""
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: ./.github/actions/yarn-install
+        with:
+          node-version: "22"
+      - name: Run server CI
+        run: yarn exec turbo run lint build @pin/server#test --filter=@pin/server --output-logs=new-only

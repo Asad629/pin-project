@@ -1,0 +1,46 @@
+{
+  "name": "pin",
+  "private": true,
+  "packageManager": "yarn@4.13.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0 <23 || >=24.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --filter=@pin/server --filter=@pin/web --filter=@pin/tenant-mgmt",
+    "dev:all": "turbo run dev",
+    "dev:mobile": "turbo run dev --filter=@pin/mobile",
+    "dev:mobile:clear": "turbo run dev:clear --filter=@pin/mobile",
+    "ios": "yarn workspace @pin/mobile ios",
+    "android": "yarn workspace @pin/mobile android",
+    "eas:mobile": "yarn workspace @pin/mobile eas",
+    "eas:mobile:ios:preview": "yarn workspace @pin/mobile eas:ios:preview",
+    "eas:mobile:android:preview": "yarn workspace @pin/mobile eas:android:preview",
+    "db:generate": "turbo run db:generate --filter=@pin/database",
+    "db:migrate": "turbo run db:migrate --filter=@pin/database --",
+    "db:deploy": "turbo run db:deploy --filter=@pin/database",
+    "db:reset": "turbo run db:reset --filter=@pin/database",
+    "db:seed": "turbo run db:seed --filter=@pin/database",
+    "db:studio": "turbo run db:studio --filter=@pin/database",
+    "lint": "turbo run lint",
+    "test": "DATABASE_URL=${DATABASE_URL:-postgresql://dev:devpass@localhost:5432/pinpoint_test} turbo run test",
+    "test:watch": "DATABASE_URL=${DATABASE_URL:-postgresql://dev:devpass@localhost:5432/pinpoint_test} turbo run test:watch",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean && rm -rf node_modules .turbo"
+  },
+  "devDependencies": {
+    "prettier": "^3.8.3",
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "turbo": "^2.9.8",
+    "typescript": "^5.9.3"
+  },
+  "resolutions": {
+    "eslint-plugin-react-hooks": "7.0.1",
+    "react": "19.2.5",
+    "react-dom": "19.2.5"
+  }
+}

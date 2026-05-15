@@ -1,0 +1,14 @@
+{
+  "name": "@pin/typescript-config",
+  "version": "0.0.0",
+  "private": true,
+  "license": "ISC",
+  "publishConfig": {
+    "access": "restricted"
+  },
+  "files": [
+    "base.json",
+    "next.json",
+    "node.json"
+  ]
+}

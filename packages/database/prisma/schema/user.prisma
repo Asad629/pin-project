@@ -1,0 +1,116 @@
+enum RoleScope {
+  OWN
+  TEAMS
+  ALL
+}
+
+model Role {
+  id                   String    @id @default(uuid())
+  tenantId             String
+  name                 String
+  description          String?
+  permissions          Json      @default("[]")
+  scope                RoleScope @default(TEAMS)
+  defaultOwnership     String    @default("assigned")
+  isLocked             Boolean   @default(false)
+  notifyDepartmentPins Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  deletedAt            DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  users  User[]
+
+  @@index([tenantId])
+  @@index([tenantId, name])
+  @@index([deletedAt])
+}
+
+model User {
+  id                     String                @id @default(uuid())
+  createdAt              DateTime              @default(now())
+  deletedAt              DateTime?
+  firstName              String
+  lastName               String
+  email                  String
+  phone                  String?
+  roleId                 String
+  role                   Role                  @relation(fields: [roleId], references: [id])
+  profilePicture         String?
+  doNotDisturb           Boolean               @default(false)
+  dndScheduleEnabled     Boolean               @default(false)
+  dndScheduleStart       String?
+  dndScheduleEnd         String?
+  dndScheduleDays        Int[]                 @default([])
+  departments            Department[]
+  assignedPins           Pin[]                 @relation("AssignedPins")
+  followedPins           Pin[]                 @relation("PinFollowers")
+  reportedPins           Pin[]                 @relation("ReportedPin")
+  notes                  Note[]
+  notifications          Notification[]        @relation("NotificationRecipient")
+  triggeredNotifications Notification[]        @relation("NotificationActor")
+  completedPins          PinCompletion[]
+  noteMentions           NoteMention[]
+  createdEquipment       Equipment[]
+  uploadedMedia          Media[]
+  modifiedChecklistItems ChecklistItem[]
+  modifiedFormFields     FormField[]
+  filledFormFieldValues  FormFieldValue[]
+  performedLogs          PinLog[]              @relation("LogsPerformed")
+  assigneeInLogs         PinLog[]              @relation("LogAssignee")
+  oldAssigneeInLogs      PinLog[]              @relation("LogOldAssignee")
+  newAssigneeInLogs      PinLog[]              @relation("LogNewAssignee")
+  pinLogFollowers        PinLogFollower[]      @relation("PinLogFollowers")
+  incidentLogFollowers   IncidentLogFollower[] @relation("IncidentLogFollowers")
+  pushTokens             PushToken[]
+  refreshTokens          RefreshToken[]
+  credentials            UserCredentials?
+  passwordResetToken     PasswordResetToken?
+  tenantId               String
+  tenant                 Tenant                @relation(fields: [tenantId], references: [id])
+  inventories            Inventory[]
+  inventoryLogs          InventoryLog[]
+  equipmentLogs          EquipmentLog[]
+  createdPinGroups       PinGroup[]            @relation("PinGroupCreator")
+  createdRecurrences     PinRecurrence[]       @relation("RecurrenceCreatedBy")
+  pausedRecurrences      PinRecurrence[]       @relation("PausedByUser")
+  assignedRecurrences    PinRecurrence[]       @relation("RecurrenceAssignee")
+  recurrenceFollows      RecurrenceFollower[]  @relation("RecurrenceFollowers")
+  assignedIncidents      Incident[]            @relation("AssignedIncidents")
+  reportedIncidents      Incident[]            @relation("ReportedIncident")
+  followedIncidents      Incident[]            @relation("IncidentFollowers")
+  incidentLogs           IncidentLog[]         @relation("IncidentLogsPerformed")
+  incidentCompletions    IncidentCompletion[]  @relation("IncidentCompletions")
+  createdIncidentReports IncidentReport[]      @relation("IncidentReportCreatedBy")
+  updatedIncidentReports IncidentReport[]      @relation("IncidentReportUpdatedBy")
+  createdProjects        Project[]             @relation("ProjectCreatedBy")
+  updatedProjects        Project[]             @relation("ProjectUpdatedBy")
+  followedProjects       Project[]             @relation("ProjectFollowers")
+  projectLogs            ProjectLog[]          @relation("ProjectActionBy")
+
+  autoFollowLocations UserAutoFollowLocation[]
+
+  @@unique([email, tenantId])
+  @@unique([phone, tenantId])
+  @@index([tenantId])
+  @@index([deletedAt])
+  @@index([email])
+  @@index([roleId])
+}
+
+model UserAutoFollowLocation {
+  id         String   @id @default(uuid())
+  userId     String
+  locationId String
+  tenantId   String
+  createdAt  DateTime @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location Locations @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@unique([userId, locationId])
+  @@index([userId])
+  @@index([locationId])
+  @@index([tenantId])
+}

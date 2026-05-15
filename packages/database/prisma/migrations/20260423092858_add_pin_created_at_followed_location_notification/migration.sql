@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "NotificationType" ADD VALUE 'PIN_CREATED_AT_FOLLOWED_LOCATION';

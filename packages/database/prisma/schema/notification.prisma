@@ -1,0 +1,59 @@
+enum NotificationType {
+  PIN_ASSIGNED_TO_INDIVIDUAL
+  PIN_ASSIGNED_TO_DEPARTMENT
+  PIN_REASSIGNED_TO_INDIVIDUAL
+  PIN_REASSIGNED_TO_DEPARTMENT
+  PIN_REASSIGNED_FOR_FOLLOWERS
+  PIN_UNASSIGNED
+  PIN_RESOLVED
+  PIN_STATUS_CHANGED
+  PIN_OVERDUE
+  FOLLOWER_ADDED
+  PIN_CREATED_AT_FOLLOWED_LOCATION
+  RECURRING_PIN_CREATED
+  INCIDENT_CREATED
+  INCIDENT_STATUS_CHANGED
+  INCIDENT_CLEARED
+  INCIDENT_CLOSED
+  INCIDENT_REPORT_ADDED
+  INCIDENT_ASSIGNED
+  INCIDENT_UNASSIGNED
+}
+
+model Notification {
+  id    String           @id @default(uuid())
+  type  NotificationType
+  title String
+  body  String
+  data  Json?
+
+  recipientId String
+  recipient   User   @relation("NotificationRecipient", fields: [recipientId], references: [id])
+
+  actionByUserId String?
+  actionByUser   User?   @relation("NotificationActor", fields: [actionByUserId], references: [id])
+
+  isSystemAction Boolean @default(false)
+
+  isRead Boolean   @default(false)
+  readAt DateTime?
+
+  pinId      String?
+  pin        Pin?      @relation(fields: [pinId], references: [id])
+  incidentId String?
+  incident   Incident? @relation(fields: [incidentId], references: [id])
+  noteId     String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([recipientId, isRead])
+  @@index([recipientId, createdAt])
+  @@index([pinId])
+  @@index([incidentId])
+  @@index([actionByUserId])
+}

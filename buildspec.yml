@@ -1,0 +1,94 @@
+version: 0.2
+
+# Builds and packages @pin/server for AWS Elastic Beanstalk deployment.
+# Driven by GitHub Actions on every main/staging deployment push.
+# CodePipeline still owns CodeBuild and Elastic Beanstalk deployment.
+#
+# Strategy:
+#  1. `yarn dlx turbo prune` produces a self-contained pruned monorepo in ./out
+#     - no full-monorepo install needed (saves memory and time).
+#  2. Install the pruned workspace deps, generate Prisma client, build.
+#  3. Focus the pruned workspace down to production deps and ship node_modules in
+#     the artifact. Elastic Beanstalk skips npm install when node_modules is present,
+#     so workspace packages keep their native Yarn symlink layout.
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+    commands:
+      - corepack enable
+      - export YARN_CACHE_FOLDER="$CODEBUILD_SRC_DIR/.codebuild-yarn-cache"
+      - mkdir -p "$YARN_CACHE_FOLDER"
+      # No root yarn install — turbo prune via yarn dlx will fetch its own binary.
+  build:
+    commands:
+      - export YARN_CACHE_FOLDER="$CODEBUILD_SRC_DIR/.codebuild-yarn-cache"
+
+      # Generate a pruned monorepo containing @pin/server and its workspace deps.
+      - yarn dlx turbo@2.9.8 prune @pin/server
+
+      # Install only the pruned dependency graph inside ./out (small footprint).
+      - cd out
+      - yarn install --immutable
+
+      # Generate Prisma client (owned by the database workspace package)
+      - yarn workspace @pin/database db:generate
+
+      # Build server (tsc + tsc-alias). Sentry upload is explicit so build remains cache-safe.
+      - yarn turbo run build --filter=@pin/server
+      - yarn workspace @pin/server sentry:sourcemaps:if-configured
+
+      # Run Prisma migrations against the deploy target DB.
+      # CodeBuild runs in VPC so it can reach private RDS (per RDS privatization).
+      - yarn workspace @pin/database db:deploy
+
+      # Keep the pruned monorepo shape, but trim node_modules to server runtime deps.
+      - yarn workspaces focus @pin/server --production
+
+      # Stage a workspace-shaped artifact. node_modules/@pin/* symlinks resolve to
+      # apps/server and packages/*, so preserve this layout for EB.
+      - cd ..
+      - mkdir -p deploy
+      - cp out/package.json deploy/
+      - cp out/yarn.lock deploy/
+      - cp out/.yarnrc.yml deploy/
+      - cp -a out/node_modules deploy/
+      - mkdir -p deploy/apps/server deploy/packages/contracts deploy/packages/database
+      - cp out/apps/server/package.json deploy/apps/server/
+      - cp -a out/apps/server/dist deploy/apps/server/
+      - cp out/packages/contracts/package.json deploy/packages/contracts/
+      - cp -a out/packages/contracts/dist deploy/packages/contracts/
+      - cp out/packages/database/package.json deploy/packages/database/
+      - cp out/packages/database/prisma.config.ts deploy/packages/database/
+      - cp -a out/packages/database/dist deploy/packages/database/
+      - cp -a out/packages/database/prisma deploy/packages/database/
+      - test -f .npmrc && cp .npmrc deploy/ || true
+      - test -f out/apps/server/.npmrc && cp out/apps/server/.npmrc deploy/ || true
+
+      # Preserve the old server cwd while letting Node resolve deps from root node_modules.
+      - 'echo "web: cd apps/server && node ./dist/server.js" > deploy/Procfile'
+      - 'echo "worker: cd apps/server && node ./dist/worker.js" >> deploy/Procfile'
+      - test -d deploy/node_modules
+      - test -L deploy/node_modules/@pin/contracts
+      - test -L deploy/node_modules/@pin/database
+      - test -f deploy/apps/server/dist/server.js
+      - test -f deploy/apps/server/dist/worker.js
+      - test -f deploy/packages/contracts/dist/media.js
+      - test -f deploy/packages/database/dist/src/index.js
+      - (cd deploy/apps/server && node -e "import('@pin/contracts/media').then((m) => { if (typeof m.mediaPresignedUrlsRequestSchema?.parse !== 'function') throw new Error('bad contracts runtime export'); })")
+      - (cd deploy/apps/server && node -e "import('@pin/database/generated/client').then((m) => { if (typeof m.PrismaClient !== 'function') throw new Error('bad database runtime export'); })")
+
+artifacts:
+  base-directory: deploy
+  files:
+    - "**/*"
+  discard-paths: no
+  enable-symlinks: yes
+
+cache:
+  key: pinpoint-server-yarn-$(codebuild-hash-files yarn.lock)
+  fallback-keys:
+    - pinpoint-server-yarn-
+  paths:
+    - .codebuild-yarn-cache/**/*

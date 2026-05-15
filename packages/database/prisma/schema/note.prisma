@@ -1,0 +1,42 @@
+model Note {
+  id          String        @id @default(uuid())
+  createdAt   DateTime      @default(now())
+  equipmentId String?
+  inventoryId String?
+  locationId  String?
+  userId      String
+  content     String
+  deleted     Boolean       @default(false)
+  deletedAt   DateTime?
+  user        User          @relation(fields: [userId], references: [id])
+  equipment   Equipment?    @relation(fields: [equipmentId], references: [id])
+  mentions    NoteMention[]
+  media       Media[]       @relation("NoteMedia")
+  tenantId    String
+  tenant      Tenant        @relation(fields: [tenantId], references: [id])
+  inventory   Inventory?    @relation("InventoryNotes", fields: [inventoryId], references: [id])
+  location    Locations?    @relation("LocationNotes", fields: [locationId], references: [id])
+
+  @@index([tenantId])
+  @@index([equipmentId])
+  @@index([userId])
+  @@index([locationId])
+  @@index([deletedAt])
+}
+
+model NoteMention {
+  id              String   @id @default(uuid())
+  noteId          String
+  mentionedUserId String
+  createdAt       DateTime @default(now())
+
+  note          Note   @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  mentionedUser User   @relation(fields: [mentionedUserId], references: [id])
+  tenantId      String
+  tenant        Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([noteId, mentionedUserId])
+  @@index([tenantId])
+  @@index([mentionedUserId])
+  @@index([noteId])
+}

@@ -1,0 +1,122 @@
+enum EquipmentCondition {
+  EXCELLENT
+  GOOD
+  POOR
+  OUT_OF_SERVICE
+}
+
+enum EquipmentAction {
+  CREATED
+  EDITED
+  DELETED
+  CONDITION_CHANGED
+}
+
+model EquipmentType {
+  id          String      @id @default(uuid())
+  name        String
+  description String?
+  color       String?
+  icon        String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  deletedAt   DateTime?
+  equipment   Equipment[]
+  tenantId    String
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, name])
+  @@index([name])
+  @@index([deletedAt])
+}
+
+model Manufacturer {
+  id        String      @id @default(uuid())
+  name      String
+  logo      String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  deletedAt DateTime?
+  equipment Equipment[]
+  tenantId  String
+  tenant    Tenant      @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, name])
+  @@index([name])
+  @@index([deletedAt])
+}
+
+model Equipment {
+  id              String             @id @default(uuid())
+  name            String
+  equipmentTypeId String
+  serialNumber    String?
+  modelName       String?            @map("model")
+  manufacturerId  String?
+  installDate     DateTime?
+  endOfLifeDate   DateTime?
+  condition       EquipmentCondition @default(GOOD)
+  capitalCost     Decimal?           @db.Decimal(10, 2)
+  coordinates     String?
+  locationId      String?
+  levelId         String?
+  createdById     String
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  deletedAt       DateTime?
+
+  equipmentType    EquipmentType   @relation(fields: [equipmentTypeId], references: [id])
+  manufacturer     Manufacturer?   @relation(fields: [manufacturerId], references: [id])
+  createdBy        User            @relation(fields: [createdById], references: [id])
+  location         Locations?      @relation(fields: [locationId], references: [id])
+  departments      Department[]
+  pins             Pin[]           @relation("EquipmentPins")
+  incidents        Incident[]      @relation("EquipmentIncidents")
+  media            Media[]         @relation("EquipmentMedia")
+  equipmentNotes   Note[]
+  oldEquipmentLogs PinLog[]        @relation("LogOldEquipment")
+  newEquipmentLogs PinLog[]        @relation("LogNewEquipment")
+  tenantId         String
+  tenant           Tenant          @relation(fields: [tenantId], references: [id])
+  inventory        Inventory[]
+  logs             EquipmentLog[]  @relation("EquipmentLog")
+  recurrences      PinRecurrence[] @relation("RecurrenceEquipment")
+
+  @@index([tenantId])
+  @@index([equipmentTypeId])
+  @@index([manufacturerId])
+  @@index([createdById])
+  @@index([condition])
+  @@index([name])
+  @@index([locationId])
+  @@index([endOfLifeDate])
+  @@index([deletedAt])
+}
+
+model EquipmentLog {
+  id             String          @id @default(uuid())
+  action         EquipmentAction
+  isSystemAction Boolean         @default(false)
+
+  equipmentId String?
+  equipment   Equipment? @relation("EquipmentLog", fields: [equipmentId], references: [id], onDelete: SetNull)
+
+  performedById String?
+  performedBy   User?   @relation(fields: [performedById], references: [id], onDelete: SetNull)
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  updatedFieldName String?
+  oldValue         String?
+  newValue         String?
+
+  createdAt DateTime @default(now())
+
+  @@index([equipmentId])
+  @@index([tenantId])
+  @@index([performedById])
+  @@index([createdAt])
+}

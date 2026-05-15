@@ -1,0 +1,160 @@
+/* Override width constraints - keep all other default Stream styling */
+.str-chat {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+}
+
+.str-chat__container {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+}
+
+.str-chat__main-panel {
+  width: 100% !important;
+  max-width: none !important;
+}
+
+.str-chat__channel {
+  width: 100% !important;
+  max-width: none !important;
+}
+
+/* Fix channel list scrolling */
+.str-chat__channel-list-react {
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.str-chat__channel-list-messenger-react {
+  flex: 1 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  padding-bottom: var(--str-chat__spacing-2_5);
+}
+
+.dark .str-chat,
+.dark .str-chat__container,
+.dark .str-chat__channel,
+.dark .str-chat__main-panel,
+.dark .str-chat__thread,
+.dark .str-chat__list,
+.dark .str-chat__ul,
+.dark .str-chat__message-list-scroll,
+.dark .str-chat__virtual-message__wrapper,
+.dark .str-chat__channel-list,
+.dark .str-chat__channel-list-react,
+.dark .str-chat__channel-list-messenger-react {
+  background: var(--surface) !important;
+  color: var(--foreground) !important;
+}
+
+.dark .str-chat__thread,
+.dark .str-chat__main-panel,
+.dark .str-chat__channel-list-react,
+.dark .str-chat__channel-list-messenger-react,
+.dark .str-chat__message-list-scroll {
+  border-color: var(--border) !important;
+}
+
+.dark .str-chat__date-separator-date,
+.dark .str-chat__message-simple-name,
+.dark .str-chat__message-simple-status,
+.dark .str-chat__event-meta,
+.dark .str-chat__message-attachment-card--content,
+.dark .str-chat__message-attachment-card--title,
+.dark .str-chat__message-attachment-card--text,
+.dark .str-chat__message-attachment-card--actions {
+  color: var(--foreground) !important;
+}
+
+.dark .str-chat__message-textarea-with-emoji-picker,
+.dark .str-chat__message-textarea-react__wrapper,
+.dark .str-chat__message-input,
+.dark .str-chat__message-input-flat,
+.dark .str-chat__input-flat,
+.dark .str-chat__input-flat-wrapper,
+.dark .str-chat__textarea,
+.dark .str-chat__message-textarea-react__textarea {
+  background: var(--surface-alt) !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+
+.dark .str-chat__message-textarea-react__textarea::placeholder {
+  color: var(--text-muted) !important;
+}
+
+.dark .str-chat__message-textarea-react__textarea,
+.dark .str-chat__message-input textarea,
+.dark .str-chat textarea {
+  color: var(--foreground) !important;
+  caret-color: var(--foreground) !important;
+  -webkit-text-fill-color: var(--foreground) !important;
+}
+
+.dark .str-chat__send-button,
+.dark .str-chat__send-button svg,
+.dark .str-chat__message-input-flat .str-chat__file-input-label,
+.dark .str-chat__message-input-flat .str-chat__emoji-picker-button,
+.dark .str-chat__message-input-flat .str-chat__attachment-selector {
+  color: var(--foreground) !important;
+}
+
+.dark .str-chat__attachment-list-scroll-container,
+.dark .str-chat__attachment,
+.dark .str-chat__attachment-preview-list {
+  background: var(--surface-alt) !important;
+  border-color: var(--border) !important;
+}
+
+.dark .str-chat__message-bubble,
+.dark .str-chat__message-simple__content,
+.dark .str-chat__message-simple__content-inner,
+.dark .str-chat__message-text-inner,
+.dark .str-chat__quoted-message-bubble,
+.dark .str-chat__message-attachment-card,
+.dark .str-chat__message-attachment-card--content {
+  background: rgb(255 255 255 / 0.08) !important;
+  border-color: rgb(255 255 255 / 0.1) !important;
+  color: var(--foreground) !important;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.02);
+}
+
+.dark .str-chat__message-text,
+.dark .str-chat__message-simple__content-inner p,
+.dark .str-chat__message-simple__content-inner div,
+.dark .str-chat__quoted-message-bubble,
+.dark .str-chat__quoted-message-bubble span {
+  color: var(--foreground) !important;
+}
+
+.dark .str-chat__message--me .str-chat__message-bubble,
+.dark .str-chat__message--me .str-chat__message-simple__content,
+.dark .str-chat__message--me .str-chat__message-simple__content-inner,
+.dark .str-chat__message--me .str-chat__message-text-inner,
+.dark .str-chat__li--me .str-chat__message-bubble,
+.dark .str-chat__li--me .str-chat__message-simple__content,
+.dark .str-chat__li--me .str-chat__message-simple__content-inner,
+.dark .str-chat__li--me .str-chat__message-text-inner {
+  background: rgb(255 255 255 / 0.14) !important;
+  border-color: rgb(255 255 255 / 0.16) !important;
+}
+
+/* Custom message input: hide default file upload button, add room for custom plus button */
+.custom-message-input-wrapper .str-chat__file-input-container {
+  display: none !important;
+}
+
+.custom-message-input-wrapper .str-chat__message-input-inner {
+  padding-left: 36px !important;
+}
+
+/* Update mode green border on the input area */
+.custom-message-input-wrapper.update-mode
+  .str-chat__message-textarea-react__wrapper {
+  border-color: #15803d !important;
+  border-width: 2px !important;
+}

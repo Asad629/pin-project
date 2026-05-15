@@ -1,0 +1,13 @@
+# Per-app code ownership.
+# Fill in real teams/users during each migration phase.
+
+# Default owner for everything in the repo (until overridden below)
+*                       @shlomomdahan
+
+# /apps/server/           @Pin-Point-Eng/backend
+# /apps/web/              @Pin-Point-Eng/web
+# /apps/tenant-mgmt/      @Pin-Point-Eng/web
+
+# /packages/contracts/    @Pin-Point-Eng/backend @Pin-Point-Eng/web
+# /packages/eslint-config/ @Pin-Point-Eng/platform
+# /packages/typescript-config/ @Pin-Point-Eng/platform

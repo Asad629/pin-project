@@ -1,0 +1,13 @@
+node_modules/
+src/
+docker/
+docker-compose.yml
+.github/
+coverage/
+equipment-scripts/
+*.md
+.env*
+tsconfig.json
+vitest.config.ts
+eslint.config.js
+mobile-client/

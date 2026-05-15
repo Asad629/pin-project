@@ -1,0 +1,91 @@
+enum ProjectAction {
+  CREATED
+  EDITED
+  DELETED
+  COMPLETE
+  ADDED_CATEGORY
+  UPDATED_CATEGORY
+  REMOVED_CATEGORY
+  ADDED_PIN
+  REMOVED_PIN
+  ADDED_USER
+  REMOVED_USER
+  FOLLOWERS_ADDED
+  FOLLOWERS_REMOVED
+  REOPEN
+}
+
+enum ProjectStatus {
+  ACTIVE
+  COMPLETED
+}
+
+model ProjectPinCategory {
+  id        String    @id @default(uuid())
+  projectId String
+  name      String
+  color     String?   @default("#0073FF")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  tenantId  String
+
+  project Project @relation("ProjectCategories", fields: [projectId], references: [id])
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  pins    Pin[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([projectId, name])
+  @@index([deletedAt])
+}
+
+model Project {
+  id          String        @id @default(uuid())
+  title       String
+  description String?
+  targetDate  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  deletedAt   DateTime?
+  source      Source        @default(USER)
+  status      ProjectStatus @default(ACTIVE)
+
+  tenantId             String
+  tenant               Tenant               @relation(fields: [tenantId], references: [id])
+  createdById          String?
+  createdBy            User?                @relation("ProjectCreatedBy", fields: [createdById], references: [id])
+  updatedById          String?
+  updatedBy            User?                @relation("ProjectUpdatedBy", fields: [updatedById], references: [id])
+  projectLogs          ProjectLog[]         @relation("ProjectLog")
+  projectPinCategories ProjectPinCategory[] @relation("ProjectCategories")
+
+  followers User[]  @relation("ProjectFollowers")
+  pins      Pin[]   @relation("ProjectPins")
+  media     Media[] @relation("ProjectMedia")
+
+  @@index([tenantId])
+  @@index([deletedAt])
+}
+
+model ProjectLog {
+  id               String        @id @default(uuid())
+  action           ProjectAction
+  isSystemAction   Boolean       @default(false)
+  projectId        String
+  performedById    String?
+  tenantId         String
+  updatedFieldName String?
+  oldValue         String?
+  newValue         String?
+  createdAt        DateTime      @default(now())
+
+  project     Project? @relation("ProjectLog", fields: [projectId], references: [id])
+  performedBy User?    @relation("ProjectActionBy", fields: [performedById], references: [id], onDelete: SetNull)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([projectId])
+  @@index([tenantId])
+  @@index([performedById])
+  @@index([createdAt])
+}

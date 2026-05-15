@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "PinLogAction" ADD VALUE 'COMPLETION_DETAILS';

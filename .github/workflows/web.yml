@@ -1,0 +1,30 @@
+name: web
+
+on:
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - "packages/contracts/**"
+      - "packages/query-keys/**"
+      - "packages/eslint-config/**"
+      - "packages/typescript-config/**"
+      - "package.json"
+      - "yarn.lock"
+      - ".yarnrc.yml"
+      - "turbo.json"
+      - "amplify.yml"
+      - ".github/workflows/web.yml"
+      - ".github/workflows/deploy.yml"
+      - ".github/workflows/app-ci.yml"
+      - ".github/actions/yarn-install/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: ./.github/workflows/app-ci.yml
+    secrets: inherit
+    with:
+      app-name: "@pin/web"

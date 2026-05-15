@@ -1,0 +1,62 @@
+export const Colors = {
+  purple: {
+    medium: "#8B5CF6",
+    light: "#F3E8FF",
+    border: "#E9D5FF",
+  },
+  blue: {
+    medium: "#0073FF",
+    light: "#E5F1FF",
+    lightest: "#F0F7FF",
+    midnight: "#3A3F58",
+    background: "#EFF6FF",
+    dark: "#2563EB",
+  },
+  green: {
+    dark: "#2E7D33",
+    medium: "#2E7D33",
+    complete: "#4ad969",
+    light: "#E8F5E8",
+    lightest: "#F4FBF4",
+    markComplete: "#00A358",
+    background: "#F0FDF4",
+    icon: "#16A34A",
+  },
+  red: {
+    notification: "#FF383C",
+    medium: "#D21919",
+    light: "#FEE8E8",
+    lightest: "#FFF3F3",
+    background: "#FEF2F2",
+    border: "#FECACA",
+  },
+  yellow: {
+    bright: "#FFD700",
+    medium: "#F59E0B",
+    light: "#FFF9DB",
+  },
+  orange: {
+    medium: "#F97316",
+    light: "#FFF3E0",
+    lightest: "#FFF7EB",
+  },
+  peach: "#FFFBEB",
+  gray: {
+    disabled: "#8E8E93",
+    darkest: "#1E1F21",
+    darker: "#50555c",
+    dark: "#666666",
+    medium: "#8E8E93",
+    light: "#dedede",
+    lightest: "#F9FAFB",
+    divider: "#f0f0f0",
+    dividerLight: "#F3F4F6",
+    background: "#F2F2F7",
+    placeholderText: "#C0C0C0",
+  },
+  white: "#FFFFFF",
+  black: "#000000",
+  offWhite: "#FFFAF7",
+} as const;
+
+export default Colors;

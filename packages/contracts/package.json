@@ -1,0 +1,186 @@
+{
+  "name": "@pin/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "ISC",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "react-native": "./src/index.ts",
+      "import": "./dist/index.js"
+    },
+    "./analytics": {
+      "types": "./src/analytics.ts",
+      "react-native": "./src/analytics.ts",
+      "import": "./dist/analytics.js"
+    },
+    "./analytics/values": {
+      "types": "./src/analytics.values.ts",
+      "react-native": "./src/analytics.values.ts",
+      "import": "./dist/analytics.values.js"
+    },
+    "./audit-logs": {
+      "types": "./src/audit-logs.ts",
+      "react-native": "./src/audit-logs.ts",
+      "import": "./dist/audit-logs.js"
+    },
+    "./auth": {
+      "types": "./src/auth.ts",
+      "react-native": "./src/auth.ts",
+      "import": "./dist/auth.js"
+    },
+    "./chat": {
+      "types": "./src/chat.ts",
+      "react-native": "./src/chat.ts",
+      "import": "./dist/chat.js"
+    },
+    "./pins": {
+      "types": "./src/pins.ts",
+      "react-native": "./src/pins.ts",
+      "import": "./dist/pins.js"
+    },
+    "./pins/values": {
+      "types": "./src/pins.values.ts",
+      "react-native": "./src/pins.values.ts",
+      "import": "./dist/pins.values.js"
+    },
+    "./incidents": {
+      "types": "./src/incidents.ts",
+      "react-native": "./src/incidents.ts",
+      "import": "./dist/incidents.js"
+    },
+    "./incidents/values": {
+      "types": "./src/incidents.values.ts",
+      "react-native": "./src/incidents.values.ts",
+      "import": "./dist/incidents.values.js"
+    },
+    "./common": {
+      "types": "./src/common.ts",
+      "react-native": "./src/common.ts",
+      "import": "./dist/common.js"
+    },
+    "./common/values": {
+      "types": "./src/common.values.ts",
+      "react-native": "./src/common.values.ts",
+      "import": "./dist/common.values.js"
+    },
+    "./departments": {
+      "types": "./src/departments.ts",
+      "react-native": "./src/departments.ts",
+      "import": "./dist/departments.js"
+    },
+    "./entities": {
+      "types": "./src/entities.ts",
+      "react-native": "./src/entities.ts",
+      "import": "./dist/entities.js"
+    },
+    "./equipment": {
+      "types": "./src/equipment.ts",
+      "react-native": "./src/equipment.ts",
+      "import": "./dist/equipment.js"
+    },
+    "./equipment/values": {
+      "types": "./src/equipment.values.ts",
+      "react-native": "./src/equipment.values.ts",
+      "import": "./dist/equipment.values.js"
+    },
+    "./global-search": {
+      "types": "./src/global-search.ts",
+      "react-native": "./src/global-search.ts",
+      "import": "./dist/global-search.js"
+    },
+    "./inventory": {
+      "types": "./src/inventory.ts",
+      "react-native": "./src/inventory.ts",
+      "import": "./dist/inventory.js"
+    },
+    "./inventory/values": {
+      "types": "./src/inventory.values.ts",
+      "react-native": "./src/inventory.values.ts",
+      "import": "./dist/inventory.values.js"
+    },
+    "./locations": {
+      "types": "./src/locations.ts",
+      "react-native": "./src/locations.ts",
+      "import": "./dist/locations.js"
+    },
+    "./media": {
+      "types": "./src/media.ts",
+      "react-native": "./src/media.ts",
+      "import": "./dist/media.js"
+    },
+    "./media/values": {
+      "types": "./src/media.values.ts",
+      "react-native": "./src/media.values.ts",
+      "import": "./dist/media.values.js"
+    },
+    "./notes": {
+      "types": "./src/notes.ts",
+      "react-native": "./src/notes.ts",
+      "import": "./dist/notes.js"
+    },
+    "./projects": {
+      "types": "./src/projects.ts",
+      "react-native": "./src/projects.ts",
+      "import": "./dist/projects.js"
+    },
+    "./projects/values": {
+      "types": "./src/projects.values.ts",
+      "react-native": "./src/projects.values.ts",
+      "import": "./dist/projects.values.js"
+    },
+    "./public-pins": {
+      "types": "./src/public-pins.ts",
+      "react-native": "./src/public-pins.ts",
+      "import": "./dist/public-pins.js"
+    },
+    "./roles": {
+      "types": "./src/roles.ts",
+      "react-native": "./src/roles.ts",
+      "import": "./dist/roles.js"
+    },
+    "./roles/values": {
+      "types": "./src/roles.values.ts",
+      "react-native": "./src/roles.values.ts",
+      "import": "./dist/roles.values.js"
+    },
+    "./series": {
+      "types": "./src/series.ts",
+      "react-native": "./src/series.ts",
+      "import": "./dist/series.js"
+    },
+    "./tenants": {
+      "types": "./src/tenants.ts",
+      "react-native": "./src/tenants.ts",
+      "import": "./dist/tenants.js"
+    },
+    "./users": {
+      "types": "./src/users.ts",
+      "react-native": "./src/users.ts",
+      "import": "./dist/users.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -w -p tsconfig.json --preserveWatchOutput",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@pin/eslint-config": "workspace:*",
+    "@pin/typescript-config": "workspace:*",
+    "eslint": "^9.28.0",
+    "prettier": "^3.8.3",
+    "typescript": "^5.9.3"
+  },
+  "files": [
+    "dist"
+  ]
+}

@@ -1,0 +1,65 @@
+name: app-ci
+
+# Reusable workflow that runs app checks for a single workspace via Turborepo.
+# PR workflows call this with a workspace name.
+
+on:
+  workflow_call:
+    inputs:
+      app-name:
+        required: true
+        type: string
+        description: "Workspace package name to filter on, e.g. @pin/server"
+      run-build:
+        required: false
+        type: boolean
+        default: true
+        description: "Run the workspace build. Deploy workflows can disable this because Amplify/CodeBuild builds the deploy artifact."
+      database-url:
+        required: false
+        type: string
+        default: ""
+        description: "Optional placeholder DATABASE_URL for workspaces that run Prisma generate during lint/build."
+    secrets:
+      TURBO_TOKEN:
+        required: false
+
+jobs:
+  ci:
+    name: ${{ inputs.app-name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      TURBO_TELEMETRY_DISABLED: "1"
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+      DATABASE_URL: ${{ inputs['database-url'] }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - uses: ./.github/actions/yarn-install
+        with:
+          node-version: "22"
+
+      - name: Check workspace
+        run: |
+          set -euo pipefail
+
+          tasks=(lint)
+          if [ "$RUN_BUILD" = "true" ]; then
+            tasks+=(build)
+          fi
+
+          yarn turbo run "${tasks[@]}" \
+            --filter="$APP_NAME" \
+            --output-logs=new-only
+        env:
+          APP_NAME: ${{ inputs.app-name }}
+          RUN_BUILD: ${{ inputs.run-build }}
+          # Sentry sourcemap upload runs from CodeBuild deploys; CI just
+          # verifies the build, so we skip the upload here.
+          SENTRY_AUTH_TOKEN: ""

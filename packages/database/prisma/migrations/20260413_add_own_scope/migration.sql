@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "RoleScope" ADD VALUE 'OWN' BEFORE 'TEAMS';

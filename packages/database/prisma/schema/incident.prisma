@@ -1,0 +1,231 @@
+enum IncidentType {
+  SECURITY
+  SAFETY
+  MEDICAL
+}
+
+enum IncidentStatus {
+  OPEN
+  DISPATCHED
+  ON_SCENE
+  CLEARED
+  CLOSED
+}
+
+enum IncidentReportPersonRole {
+  REPORTER
+  INJURED_PARTY
+  WITNESS
+  SUSPECT
+  OTHER
+}
+
+enum IncidentLogAction {
+  CREATED
+  STATUS_CHANGED
+  EDITED
+  REPORT_UPDATED
+  FOLLOWERS_ADDED
+  FOLLOWERS_REMOVED
+  LOCATION_UPDATED
+  EQUIPMENT_LINKED
+  EQUIPMENT_REMOVED
+  CONVERTED_FROM_PIN
+  CLOSED
+  REPORT_CREATED
+  REPORT_DELETED
+  ASSIGNEE_CHANGED
+}
+
+model Incident {
+  id                  String           @id @default(uuid())
+  createdAt           DateTime         @default(now())
+  deletedAt           DateTime?
+  title               String
+  description         String?
+  coordinates         String?
+  locationId          String?
+  levelId             String?
+  reportedById        String?
+  assigneeId          String?
+  status              IncidentStatus   @default(OPEN)
+  caseId              String           @unique
+  incidentType        IncidentType
+  incidentSubcategory String?
+  timeOfCall          DateTime?
+  dispatched          DateTime?
+  enRoute             DateTime?
+  onScene             DateTime?
+  cleared             DateTime?
+  notes               String?
+  equipmentId         String?
+  convertedFromPinId  String?          @unique
+  creationPlatform    CreationPlatform @default(MOBILE)
+  tenantId            String
+
+  location              Locations?          @relation("LocationIncidents", fields: [locationId], references: [id])
+  reportedBy            User?               @relation("ReportedIncident", fields: [reportedById], references: [id])
+  assignee              User?               @relation("AssignedIncidents", fields: [assigneeId], references: [id])
+  equipment             Equipment?          @relation("EquipmentIncidents", fields: [equipmentId], references: [id])
+  convertedFromPin      Pin?                @relation("PinToIncident", fields: [convertedFromPinId], references: [id])
+  tenant                Tenant              @relation(fields: [tenantId], references: [id])
+  followers             User[]              @relation("IncidentFollowers")
+  incidentNotifications Notification[]
+  media                 Media[]             @relation("IncidentMedia")
+  logs                  IncidentLog[]
+  reports               IncidentReport[]
+  completion            IncidentCompletion?
+  source                Source              @default(USER)
+  triggerReason         PinTrigger?
+
+  @@index([tenantId, status, deletedAt])
+  @@index([tenantId, incidentType, deletedAt])
+  @@index([tenantId])
+  @@index([locationId])
+  @@index([levelId])
+  @@index([reportedById])
+  @@index([assigneeId])
+  @@index([equipmentId])
+  @@index([deletedAt])
+  @@index([createdAt])
+}
+
+model IncidentReport {
+  id           String   @id @default(uuid())
+  incidentId   String
+  reportNumber Int
+  createdById  String
+  updatedById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  tenantId     String
+
+  incidentDetails       String?
+  timeOfIncident        DateTime?
+  cctvFootageBookmarked Boolean   @default(false)
+  partiesNotified       String?
+  lawEnforcementNeeded  Boolean   @default(false)
+  trespassNoticeIssued  Boolean   @default(false)
+  vehicleDescription    String?
+  vehicleState          String?
+  vehiclePlateNumber    String?
+  propertyDamageItems   String?
+  propertyDamageValue   String?
+  transportedToHospital Boolean   @default(false)
+  signedRMA             Boolean   @default(false)
+  officerName           String?
+  officerBadgeNumber    String?
+
+  incident  Incident               @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  createdBy User                   @relation("IncidentReportCreatedBy", fields: [createdById], references: [id])
+  updatedBy User?                  @relation("IncidentReportUpdatedBy", fields: [updatedById], references: [id])
+  tenant    Tenant                 @relation(fields: [tenantId], references: [id])
+  persons   IncidentReportPerson[]
+
+  @@unique([incidentId, reportNumber])
+  @@index([incidentId, createdAt])
+  @@index([tenantId])
+  @@index([createdById])
+}
+
+model IncidentReportPerson {
+  id               String                   @id @default(uuid())
+  incidentReportId String
+  role             IncidentReportPersonRole
+  name             String
+  phone            String?
+  email            String?
+  otherInformation String?
+  tenantId         String
+
+  incidentReport IncidentReport @relation(fields: [incidentReportId], references: [id], onDelete: Cascade)
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+
+  @@index([incidentReportId])
+  @@index([tenantId])
+}
+
+model IncidentLog {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  incidentId String
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  performedById String?
+  performedBy   User?   @relation("IncidentLogsPerformed", fields: [performedById], references: [id], onDelete: Cascade)
+
+  isSystemAction Boolean           @default(false)
+  action         IncidentLogAction
+
+  oldStatus IncidentStatus?
+  newStatus IncidentStatus?
+
+  oldTitle       String?
+  newTitle       String?
+  oldDescription String?
+  newDescription String?
+
+  oldLocationId String?
+  newLocationId String?
+  oldLocation   Locations? @relation("IncidentLogOldLocation", fields: [oldLocationId], references: [id], onDelete: SetNull)
+  newLocation   Locations? @relation("IncidentLogNewLocation", fields: [newLocationId], references: [id], onDelete: SetNull)
+
+  followers IncidentLogFollower[]
+
+  metadata Json?
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([incidentId, createdAt])
+  @@index([performedById])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model IncidentLogFollower {
+  id String @id @default(uuid())
+
+  incidentLogId String
+  incidentLog   IncidentLog @relation(fields: [incidentLogId], references: [id], onDelete: Cascade)
+
+  userId   String
+  user     User   @relation("IncidentLogFollowers", fields: [userId], references: [id], onDelete: Cascade)
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([incidentLogId, userId])
+  @@index([tenantId])
+  @@index([incidentLogId])
+  @@index([userId])
+}
+
+model IncidentCompletion {
+  id            String   @id @default(uuid())
+  incidentId    String   @unique
+  completedById String
+  completedAt   DateTime @default(now())
+  noteContent   String?
+
+  incident    Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  completedBy User     @relation("IncidentCompletions", fields: [completedById], references: [id])
+  media       Media[]  @relation("IncidentCompletionMedia")
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([completedById])
+  @@index([completedAt])
+}
+
+model CaseIdCounter {
+  tenantId String
+  year     Int
+  counter  Int    @default(0)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, year])
+  @@index([tenantId])
+}

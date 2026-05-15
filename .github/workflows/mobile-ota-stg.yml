@@ -1,0 +1,56 @@
+name: mobile-ota-stg
+
+# Pushes to stg-mobile-release-* branches publish OTA updates to the preview channel.
+
+on:
+  push:
+    branches:
+      - "stg-mobile-release-**"
+    paths:
+      - "apps/mobile/**"
+      - "packages/contracts/**"
+      - "packages/query-keys/**"
+      - ".github/workflows/mobile-ota-stg.yml"
+
+jobs:
+  ota:
+    name: eas update / preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      EXPO_USE_FAST_RESOLVER: "true"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - uses: ./.github/actions/yarn-install
+        with:
+          node-version: "22"
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Lint
+        run: yarn turbo run lint --filter=@pin/mobile --output-logs=new-only
+
+      - name: EAS Update (iOS)
+        working-directory: apps/mobile
+        run: |
+          COMMIT_MSG=$(git log -1 --pretty=%B)
+          eas update --platform ios --channel preview --environment preview --message "$COMMIT_MSG"
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: EAS Update (Android)
+        working-directory: apps/mobile
+        run: |
+          COMMIT_MSG=$(git log -1 --pretty=%B)
+          eas update --platform android --channel preview --environment preview --message "$COMMIT_MSG"
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

@@ -1,0 +1,21 @@
+model AuditLog {
+  id           String   @id @default(uuid())
+  tenantId     String
+  actorId      String
+  actorName    String
+  actorEmail   String
+  action       String
+  resource     String
+  resourceId   String?
+  resourceName String?
+  data         Json?
+  ipAddress    String?
+  userAgent    String?
+  occurredAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, occurredAt])
+  @@index([actorId])
+  @@index([resource, resourceId])
+}

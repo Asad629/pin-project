@@ -1,0 +1,52 @@
+name: "Yarn install"
+description: "Install Yarn workspace dependencies with caches for node-modules linker"
+
+inputs:
+  node-version:
+    required: false
+    default: "22"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Enable Corepack
+      shell: bash
+      run: corepack enable
+
+    - name: Use Node ${{ inputs.node-version }}
+      uses: actions/setup-node@v6
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Read Yarn cache folder
+      id: yarn-config
+      shell: bash
+      run: echo "cache_folder=$(yarn config get cacheFolder)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Yarn archive cache
+      uses: actions/cache@v5
+      with:
+        path: ${{ steps.yarn-config.outputs.cache_folder }}
+        key: yarn-archives-${{ hashFiles('yarn.lock') }}
+
+    - name: Restore node_modules cache
+      uses: actions/cache@v5
+      with:
+        path: |
+          **/node_modules
+          !**/.next/node_modules
+        key: ${{ runner.os }}-node-${{ inputs.node-version }}-node-modules-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
+
+    - name: Restore Yarn install state
+      uses: actions/cache@v5
+      with:
+        path: .yarn/ci-cache
+        key: ${{ runner.os }}-node-${{ inputs.node-version }}-yarn-install-state-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
+
+    - name: Install dependencies
+      shell: bash
+      run: yarn install --immutable --inline-builds
+      env:
+        HUSKY: "0"
+        YARN_INSTALL_STATE_PATH: .yarn/ci-cache/install-state.gz
+        YARN_NM_MODE: hardlinks-local

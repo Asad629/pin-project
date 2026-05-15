@@ -1,0 +1,17 @@
+{
+  "extends": "@pin/typescript-config/node.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "lib": ["es2015", "dom"],
+    "jsx": "react-jsx",
+    "moduleResolution": "Bundler",
+    "baseUrl": "./",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "sourceRoot": "/",
+    "isolatedModules": false
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "equipment-scripts"]
+}
