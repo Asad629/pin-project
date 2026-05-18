@@ -9,6 +9,11 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as ImageManipulator from "expo-image-manipulator";
 import { isImageFile, isVideoFile } from "shared/utils/mediaUtils";
 import apiClient from "./api/client";
+import {
+  deleteSecureLocalFile,
+  isSecureAppStorageUri,
+  stageInSecureAppStorage,
+} from "./secureLocalFile";
 
 interface ProcessedFile {
   uri: string;
@@ -45,50 +50,64 @@ const processMedia = async (
   mediaUri: string,
   metadata?: { name: string; size: number; mimeType: string },
 ): Promise<ProcessedFile> => {
-  if (metadata) {
-    if (isImage(mediaUri, metadata.mimeType)) {
+  const filename =
+    metadata?.name || mediaUri.split("/").pop() || `media-${Date.now()}`;
+  const { uri: stagedUri, cleanup } = await stageInSecureAppStorage(
+    mediaUri,
+    filename,
+  );
+
+  try {
+    if (metadata) {
+      if (isImage(stagedUri, metadata.mimeType)) {
+        try {
+          const compressed = await compressImage(stagedUri, metadata.name);
+          await cleanup();
+          return compressed;
+        } catch (error) {
+          throw new Error("Failed to compress image", error);
+        }
+      }
+      return {
+        uri: stagedUri,
+        type: metadata.mimeType,
+        name: metadata.name,
+        size: metadata.size,
+      };
+    }
+
+    if (isImageFile(stagedUri)) {
       try {
-        return await compressImage(mediaUri, metadata.name);
+        const compressed = await compressImage(stagedUri, filename);
+        await cleanup();
+        return compressed;
       } catch (error) {
         throw new Error("Failed to compress image", error);
       }
     }
-    return {
-      uri: mediaUri,
-      type: metadata.mimeType,
-      name: metadata.name,
-      size: metadata.size,
-    };
-  }
 
-  const filename = mediaUri.split("/").pop() || "media";
+    if (isVideoFile(stagedUri)) {
+      try {
+        // Upload original video (skip compression to avoid libandroidlame.so)
+        const fileInfo = await FileSystem.getInfoAsync(stagedUri);
+        const size = fileInfo.exists && "size" in fileInfo ? fileInfo.size : 0;
 
-  if (isImageFile(mediaUri)) {
-    try {
-      return await compressImage(mediaUri, filename);
-    } catch (error) {
-      throw new Error("Failed to compress image", error);
+        return {
+          uri: stagedUri,
+          type: "video/mp4",
+          name: filename.replace(/\.[^/.]+$/, ".mp4") || "video.mp4",
+          size,
+        };
+      } catch (error) {
+        throw new Error("Failed to process video", error);
+      }
     }
+
+    throw new Error("Unsupported file type");
+  } catch (error) {
+    await cleanup();
+    throw error;
   }
-
-  if (isVideoFile(mediaUri)) {
-    try {
-      // Upload original video (skip compression to avoid libandroidlame.so)
-      const fileInfo = await FileSystem.getInfoAsync(mediaUri);
-      const size = fileInfo.exists && "size" in fileInfo ? fileInfo.size : 0;
-
-      return {
-        uri: mediaUri,
-        type: "video/mp4",
-        name: filename.replace(/\.[^/.]+$/, ".mp4") || "video.mp4",
-        size,
-      };
-    } catch (error) {
-      throw new Error("Failed to process video", error);
-    }
-  }
-
-  throw new Error("Unsupported file type");
 };
 
 const uploadToStorage = async (
@@ -126,8 +145,10 @@ export const uploadMedia = async (
 ): Promise<CreateMediaRecord[]> => {
   if (!mediaItems || mediaItems.length === 0) return [];
 
+  let files: ProcessedFile[] = [];
+
   try {
-    const files = await Promise.all(
+    files = await Promise.all(
       mediaItems.map((item) =>
         processMedia(
           item.uri,
@@ -188,6 +209,14 @@ export const uploadMedia = async (
   } catch (error) {
     console.error("Error in uploadMedia:", error);
     throw error;
+  } finally {
+    await Promise.all(
+      files.map((file) =>
+        isSecureAppStorageUri(file.uri)
+          ? deleteSecureLocalFile(file.uri)
+          : Promise.resolve(),
+      ),
+    );
   }
 };
 

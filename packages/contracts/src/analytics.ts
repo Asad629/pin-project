@@ -1,10 +1,18 @@
 import { z } from "zod";
-import { analyticsPinTypeValues } from "./analytics.values.js";
+import {
+  ANALYTICS_MAX_DATE_RANGE_DAYS,
+  analyticsPinTypeValues,
+} from "./analytics.values.js";
 import type { Pin } from "./entities.js";
 
-export { analyticsPinTypeValues } from "./analytics.values.js";
+export {
+  ANALYTICS_MAX_DATE_RANGE_DAYS,
+  analyticsPinTypeValues,
+} from "./analytics.values.js";
 
 export const analyticsPinTypeSchema = z.enum(analyticsPinTypeValues);
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const analyticsDateRangeSchema = z.string().refine((value) => {
   const [start, end, extra] = value.split(",");
@@ -13,12 +21,16 @@ const analyticsDateRangeSchema = z.string().refine((value) => {
   const startTime = new Date(start).getTime();
   const endTime = new Date(end).getTime();
 
-  return (
-    Number.isFinite(startTime) &&
-    Number.isFinite(endTime) &&
-    startTime <= endTime
-  );
-}, "dateRange must be two valid date strings in chronological order");
+  if (
+    !Number.isFinite(startTime) ||
+    !Number.isFinite(endTime) ||
+    startTime > endTime
+  ) {
+    return false;
+  }
+
+  return endTime - startTime <= ANALYTICS_MAX_DATE_RANGE_DAYS * MS_PER_DAY;
+}, `dateRange must be two valid dates in order, spanning at most ${ANALYTICS_MAX_DATE_RANGE_DAYS} days`);
 
 export const analyticsPinsQuerySchema = z.object({
   dateRange: analyticsDateRangeSchema.optional(),

@@ -1,5 +1,6 @@
 import { buildCacheKey, getCached, setCached } from "@/lib/redis";
 import { getTenant, getTenantId } from "@/lib/tenantContext";
+import { analyticsLimiter } from "@/middleware/rateLimiter";
 import { validate } from "@/middleware/validate";
 import { authenticate, requirePermission } from "@/middleware/withAuth";
 import { asyncHandler } from "@/utils/asyncHandler";
@@ -18,21 +19,27 @@ import type { DailySummaryPayload } from "./daily-summary-service";
 import { getEquipmentAnalytics } from "./equipment-analytics-service";
 import { getIncidentAnalytics } from "./incident-analytics-service";
 import { getInventoryAnalytics } from "./inventory-analytics-service";
+import { resolveAnalyticsDateRange } from "./resolve-analytics-date-range";
 
 const router = express.Router();
+
+router.use(
+  authenticate,
+  requirePermission("analytics.read"),
+  analyticsLimiter,
+);
 
 router.get(
   "/",
   validate({
     query: analyticsPinsQuerySchema,
   }),
-  authenticate,
-  requirePermission("analytics.read"),
   asyncHandler(async (req, res) => {
     const { dateRange, departmentIds, type } = req.query;
     const tenantId = getTenantId();
+    const resolvedDateRange = resolveAnalyticsDateRange(dateRange as string | undefined);
     const cacheKey = buildCacheKey("analytics", tenantId, "pins", {
-      dateRange: dateRange as string,
+      dateRange: resolvedDateRange,
       departmentIds: departmentIds as string,
       type: type as string,
     });
@@ -48,7 +55,7 @@ router.get(
       : undefined;
 
     const analytics = await getAnalytics({
-      dateRange: dateRange as string,
+      dateRange: resolvedDateRange,
       departmentIds: parsedDepartmentIds,
       type: type as "single-instance" | "recurring" | undefined,
     });
@@ -63,13 +70,12 @@ router.get(
   validate({
     query: analyticsPinsQuerySchema,
   }),
-  authenticate,
-  requirePermission("analytics.read"),
   asyncHandler(async (req, res) => {
     const { dateRange, departmentIds, type } = req.query;
     const tenantId = getTenantId();
+    const resolvedDateRange = resolveAnalyticsDateRange(dateRange as string | undefined);
     const cacheKey = buildCacheKey("analytics", tenantId, "timeseries", {
-      dateRange: dateRange as string,
+      dateRange: resolvedDateRange,
       departmentIds: departmentIds as string,
       type: type as string,
     });
@@ -85,7 +91,7 @@ router.get(
       : undefined;
 
     const timeseries = await getTimeSeries({
-      dateRange: dateRange as string,
+      dateRange: resolvedDateRange,
       departmentIds: parsedDepartmentIds,
       type: type as "single-instance" | "recurring" | undefined,
     });
@@ -100,8 +106,6 @@ router.get(
   validate({
     query: analyticsDepartmentQuerySchema,
   }),
-  authenticate,
-  requirePermission("analytics.read"),
   asyncHandler(async (req, res) => {
     const { departmentIds } = req.query;
     const tenantId = getTenantId();
@@ -133,8 +137,6 @@ router.get(
   validate({
     query: analyticsDepartmentQuerySchema,
   }),
-  authenticate,
-  requirePermission("analytics.read"),
   asyncHandler(async (req, res) => {
     const { departmentIds } = req.query;
     const tenantId = getTenantId();
@@ -166,13 +168,12 @@ router.get(
   validate({
     query: analyticsIncidentsQuerySchema,
   }),
-  authenticate,
-  requirePermission("analytics.read"),
   asyncHandler(async (req, res) => {
     const { dateRange } = req.query;
     const tenantId = getTenantId();
+    const resolvedDateRange = resolveAnalyticsDateRange(dateRange as string | undefined);
     const cacheKey = buildCacheKey("analytics", tenantId, "incidents", {
-      dateRange: dateRange as string,
+      dateRange: resolvedDateRange,
     });
 
     const cached = await getCached(cacheKey);
@@ -182,7 +183,7 @@ router.get(
     }
 
     const data = await getIncidentAnalytics({
-      dateRange: dateRange as string,
+      dateRange: resolvedDateRange,
     });
 
     await setCached(cacheKey, data);
@@ -195,8 +196,6 @@ router.get(
   validate({
     query: analyticsDepartmentQuerySchema,
   }),
-  authenticate,
-  requirePermission("analytics.read"),
   asyncHandler(async (req, res) => {
     const tenant = getTenant();
     const tz = tenant.timezone;
