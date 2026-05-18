@@ -22,16 +22,19 @@ const CAPTCHA_EXPIRED_MESSAGE =
   "CAPTCHA expired. Please complete it again and resubmit.";
 
 function publicFetch(
-  tenantCode: string,
+  publicSubmissionId: string,
   path: string,
   init?: RequestInit,
 ): Promise<Response> {
-  return fetch(`${API_URL}/public/${encodeURIComponent(tenantCode)}${path}`, {
-    ...init,
-    headers: {
-      ...init?.headers,
+  return fetch(
+    `${API_URL}/public/${encodeURIComponent(publicSubmissionId)}${path}`,
+    {
+      ...init,
+      headers: {
+        ...init?.headers,
+      },
     },
-  });
+  );
 }
 
 const formSchema = z.object({
@@ -44,7 +47,7 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>;
 
 interface SubmissionFormProps {
-  tenantCode: string;
+  publicSubmissionId: string;
   locationId?: string;
   onSuccess: (result: {
     pinId: string;
@@ -60,7 +63,7 @@ interface LocationData {
 }
 
 export function SubmissionForm({
-  tenantCode,
+  publicSubmissionId,
   locationId,
   onSuccess,
 }: SubmissionFormProps) {
@@ -105,7 +108,7 @@ export function SubmissionForm({
     async function fetchLocation() {
       try {
         const res = await publicFetch(
-          tenantCode,
+          publicSubmissionId,
           `/locations/${encodeURIComponent(locationId!)}`,
         );
         if (!res.ok) throw new Error();
@@ -119,7 +122,7 @@ export function SubmissionForm({
     }
 
     fetchLocation();
-  }, [locationId, tenantCode]);
+  }, [locationId, publicSubmissionId]);
 
   useEffect(() => {
     if (locationId || location) return;
@@ -136,7 +139,7 @@ export function SubmissionForm({
     searchTimeoutRef.current = setTimeout(async () => {
       try {
         const res = await publicFetch(
-          tenantCode,
+          publicSubmissionId,
           `/locations?search=${encodeURIComponent(locationSearch.trim())}`,
         );
         if (!res.ok) throw new Error();
@@ -151,12 +154,12 @@ export function SubmissionForm({
     return () => {
       if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     };
-  }, [locationId, location, locationSearch, tenantCode]);
+  }, [locationId, location, locationSearch, publicSubmissionId]);
 
   const customUploader = useCallback(
     async (filesToUpload: File[]): Promise<Media[]> => {
       const presignedRes = await publicFetch(
-        tenantCode,
+        publicSubmissionId,
         "/media/presigned-urls",
         {
           method: "POST",
@@ -201,7 +204,7 @@ export function SubmissionForm({
 
       return mapped;
     },
-    [tenantCode],
+    [publicSubmissionId],
   );
 
   async function onSubmit(data: FormData) {
@@ -219,7 +222,7 @@ export function SubmissionForm({
     setError(null);
 
     try {
-      const res = await publicFetch(tenantCode, "/pins", {
+      const res = await publicFetch(publicSubmissionId, "/pins", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

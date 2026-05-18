@@ -54,6 +54,10 @@ export const refreshTokenRequestSchema = z.object({
   refreshToken: z.string(),
 });
 
+export const logoutRequestSchema = refreshTokenRequestSchema.extend({
+  accessToken: z.string().optional(),
+});
+
 export type RegisterUserProfile = z.infer<typeof registerUserProfileSchema>;
 export type CheckEmailRequest = z.infer<typeof checkEmailRequestSchema>;
 export type RegisterUserRequest = z.infer<typeof registerUserRequestSchema>;
@@ -68,6 +72,7 @@ export type ConfirmPasswordResetRequest = z.infer<
   typeof confirmPasswordResetRequestSchema
 >;
 export type RefreshTokenRequest = z.infer<typeof refreshTokenRequestSchema>;
+export type LogoutRequest = z.infer<typeof logoutRequestSchema>;
 
 export interface AuthResponse {
   data?: {

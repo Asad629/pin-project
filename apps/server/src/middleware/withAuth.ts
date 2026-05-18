@@ -6,6 +6,7 @@ import Boom from "@hapi/boom";
 import { unscopedPrisma } from "@pin/database";
 import type { Tenant } from "@pin/database/generated/client";
 import * as Sentry from "@sentry/node";
+import { isAccessTokenRevoked } from "@/lib/auth/token-revocation";
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 
@@ -72,7 +73,8 @@ function extractAndVerifyToken(req: Request): IUserToken {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_TOKEN_SECRET as string) as IUserToken;
+    const decoded = jwt.verify(token, JWT_TOKEN_SECRET as string) as IUserToken &
+      jwt.JwtPayload;
 
     if (decoded.type && decoded.type !== "access") {
       throw Boom.unauthorized("Invalid token type.");
@@ -99,6 +101,11 @@ export const authenticate = asyncHandler(
 
     if (!userId || !token.tenantId || !token.roleId) {
       throw Boom.unauthorized("Invalid token claims.");
+    }
+
+    const tokenJti = (token as IUserToken & jwt.JwtPayload).jti;
+    if (tokenJti && (await isAccessTokenRevoked(tokenJti))) {
+      throw Boom.unauthorized("Token revoked.");
     }
 
     const user = await resolveUser(userId);

@@ -254,7 +254,7 @@ export default function LocationDetailsPage({
           onOpenChange={setQrDialogOpen}
           locationId={location.id}
           locationName={location.name}
-          tenantCode={tenant.code}
+          publicSubmissionId={tenant.publicSubmissionId}
           tenantName={tenant.name}
         />
       )}

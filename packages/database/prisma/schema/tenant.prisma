@@ -4,6 +4,7 @@ model Tenant {
   updatedAt                 DateTime                   @updatedAt
   name                      String
   code                      String                     @unique
+  publicSubmissionId        String                     @unique @default(uuid())
   logoUrl                   String?
   mappedInMapId             String
   mappedInClientId          String

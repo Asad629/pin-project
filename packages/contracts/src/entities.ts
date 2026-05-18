@@ -104,6 +104,7 @@ export interface TenantLevel {
 export interface Tenant {
   id: string;
   code: string;
+  publicSubmissionId: string;
   name: string;
   logoUrl?: string | null;
   mapConfig?: MapConfig;

@@ -261,7 +261,7 @@ function SidebarQuickActions({
         <GeneralQrDialog
           open={qrDialogOpen}
           onOpenChange={setQrDialogOpen}
-          tenantCode={tenant.code}
+          publicSubmissionId={tenant.publicSubmissionId}
           tenantName={tenant.name}
         />
       )}
@@ -399,6 +399,10 @@ export function AppSidebar() {
   const pathname = usePathname();
   const { tenant, user, refreshToken, setAuth, setTenant, logout } =
     useAuthStore();
+
+  const handleLogout = async () => {
+    await api.logout();
+  };
   const queryClient = useQueryClient();
   const permissions = usePermissions();
   const hasIncidentAccess = useHasIncidentAccess();
@@ -547,7 +551,7 @@ export function AppSidebar() {
             user={user}
             userName={user ? getFullName(user) : ""}
             tenantName={tenant?.name || ""}
-            onLogout={logout}
+            onLogout={handleLogout}
             facilities={facilitiesQuery.data ?? []}
             isLoadingFacilities={facilitiesQuery.isLoading}
             isSwitchingFacility={Boolean(switchingFacility)}

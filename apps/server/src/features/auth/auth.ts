@@ -5,6 +5,7 @@ import {
   confirmPasswordResetRequestSchema,
   emailRequestSchema,
   loginWithEmailRequestSchema,
+  logoutRequestSchema,
   refreshTokenRequestSchema,
   registerUserRequestSchema,
   selectTenantRequestSchema,
@@ -182,10 +183,13 @@ router
   .post(
     "/logout",
     validate({
-      body: refreshTokenRequestSchema,
+      body: logoutRequestSchema,
     }),
     asyncHandler(async (req, res) => {
-      const result = await authService.logout(req.body.refreshToken);
+      const result = await authService.logout(
+        req.body.refreshToken,
+        req.body.accessToken,
+      );
       res.json({ data: result });
     }),
   )

@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node ./dist/server.js",
     "start:worker": "node ./dist/worker.js",
-    "dev": "yarn db:prepare && yarn dev:clean && concurrently -n server,worker -c blue,magenta \"NODE_ENV=development nodemon --exec 'npx tsx' src/server.ts\" \"NODE_ENV=development npx tsx src/worker.ts\"",
+    "dev": "yarn db:prepare && yarn dev:clean && concurrently -n server,worker -c blue,magenta \"set NODE_ENV=develo  pment&& nodemon --exec npx tsx src/server.ts\" \"set NODE_ENV=development&& npx tsx src/worker.ts\"",
     "dev:server": "yarn db:prepare && yarn dev:clean && NODE_ENV=development nodemon --exec \"npx tsx\" src/server.ts",
     "dev:worker": "yarn db:prepare && NODE_ENV=development npx tsx src/worker.ts",
     "dev:clean": "",

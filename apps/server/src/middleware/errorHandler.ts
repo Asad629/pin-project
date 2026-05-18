@@ -2,9 +2,16 @@ import Boom from "@hapi/boom";
 import { Prisma } from "@pin/database/generated/client";
 import * as Sentry from "@sentry/node";
 import type { NextFunction, Request, Response } from "express";
-import { ZodError } from "zod";
+import { ZodError, type ZodIssue } from "zod";
 import { ErrorMessageOptions, generateErrorMessage } from "zod-error";
 import { log } from "./logger";
+
+const GENERIC_VALIDATION_MESSAGE =
+  "One or more request fields are invalid.";
+
+function isProductionEnvironment(): boolean {
+  return process.env.NODE_ENV === "production";
+}
 
 const zodErrorOptions: ErrorMessageOptions = {
   delimiter: {
@@ -24,6 +31,24 @@ const zodErrorOptions: ErrorMessageOptions = {
     label: "",
   },
 };
+
+function isZodValidationError(
+  err: unknown,
+): err is ZodError | { name: "ZodError"; issues: ZodIssue[] } {
+  return (
+    err instanceof ZodError ||
+    (typeof err === "object" &&
+      err !== null &&
+      (err as { name?: string }).name === "ZodError" &&
+      Array.isArray((err as { issues?: unknown }).issues))
+  );
+}
+
+function formatZodValidationMessage(
+  err: ZodError | { issues: ZodIssue[] },
+): string {
+  return generateErrorMessage(err.issues, zodErrorOptions);
+}
 
 export function errorHandler(
   err: any,
@@ -47,13 +72,13 @@ export function errorHandler(
   // 2. Handle Zod Validation Errors
   // Use structural check rather than instanceof — ZodErrors from the contracts
   // package use a different Zod instance and would fail an instanceof check.
-  else if (
-    err instanceof ZodError ||
-    (err?.name === "ZodError" && Array.isArray(err?.issues))
-  ) {
+  else if (isZodValidationError(err)) {
     statusCode = 400;
     errorName = "Bad Request";
-    message = generateErrorMessage(err.issues, zodErrorOptions);
+    const detailedMessage = formatZodValidationMessage(err);
+    message = isProductionEnvironment()
+      ? GENERIC_VALIDATION_MESSAGE
+      : detailedMessage;
   }
   // 3. Handle HTTP errors with statusCode (e.g. PayloadTooLargeError from body-parser)
   else if (err.statusCode && err.statusCode >= 400 && err.statusCode < 500) {
@@ -84,6 +109,19 @@ export function errorHandler(
     log.error(
       { err, method: req.method, url: req.url, requestId: req.requestId },
       "Server error",
+    );
+  } else if (isZodValidationError(err)) {
+    log.warn(
+      {
+        err,
+        method: req.method,
+        url: req.url,
+        statusCode,
+        requestId: req.requestId,
+        validationIssues: err.issues,
+        validationMessage: formatZodValidationMessage(err),
+      },
+      isProductionEnvironment() ? "Request validation failed" : message,
     );
   } else {
     log.warn(

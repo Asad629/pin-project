@@ -27,7 +27,7 @@ interface QrCodeDialogProps {
   onOpenChange: (open: boolean) => void;
   locationId: string;
   locationName: string;
-  tenantCode: string;
+  publicSubmissionId: string;
   tenantName: string;
 }
 
@@ -36,13 +36,13 @@ export function QrCodeDialog({
   onOpenChange,
   locationId,
   locationName,
-  tenantCode,
+  publicSubmissionId,
   tenantName,
 }: QrCodeDialogProps) {
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
-  const requestUrl = `${getSiteUrl()}/request/${tenantCode}?loc=${locationId}`;
+  const requestUrl = `${getSiteUrl()}/request/${publicSubmissionId}?loc=${locationId}`;
 
   useEffect(() => {
     if (!open) return;
