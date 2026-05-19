@@ -113,13 +113,14 @@ const processMedia = async (
 const uploadToStorage = async (
   file: ProcessedFile,
   uploadUrl: string,
+  uploadHeaders: Record<string, string>,
   onProgress?: (progress: number) => void,
 ): Promise<void> => {
   try {
     // Use FileSystem.uploadAsync instead of backgroundUpload
     const uploadResult = await FileSystem.uploadAsync(uploadUrl, file.uri, {
       httpMethod: "PUT",
-      headers: { "Content-Type": file.type },
+      headers: uploadHeaders,
       uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
     });
 
@@ -186,6 +187,7 @@ export const uploadMedia = async (
         return uploadToStorage(
           file,
           uploadResult.uploadUrl,
+          uploadResult.uploadHeaders,
           onProgress
             ? (progress) => onProgress(mediaItem.uri, progress)
             : undefined,

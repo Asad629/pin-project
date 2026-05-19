@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { allowedMediaTypeSchema } from "./media.js";
 
 /** UUID v4 used in public /request and /api/v1/public/{id} paths. */
 export const PUBLIC_SUBMISSION_ID_REGEX =
@@ -23,7 +24,7 @@ export const createPublicPinRequestSchema = z.object({
       z.object({
         url: z.string().url(),
         fileName: z.string(),
-        mimeType: z.string(),
+        mimeType: allowedMediaTypeSchema,
       }),
     )
     .max(5)

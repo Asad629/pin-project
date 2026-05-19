@@ -1,6 +1,11 @@
 import { MEDIA_BUCKET, MEDIA_DOMAIN, storageClient } from "@/config/storage";
 import { log } from "@/middleware/logger";
-import { DeleteObjectsCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import Boom from "@hapi/boom";
 import {
@@ -10,13 +15,114 @@ import {
 import DOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
 import { v4 as uuidv4 } from "uuid";
+import {
+  extensionForContentType,
+  isValidMediaObjectKey,
+  matchesMagicBytes,
+} from "./media-file-validation";
 
 const purify = DOMPurify(new JSDOM("").window as any);
 
 export const ALLOWED_MEDIA_TYPES = allowedMediaTypeValues;
 
+const MEDIA_UPLOAD_DISPOSITION = "attachment";
+
+export const MEDIA_UPLOAD_HEADERS = {
+  contentDisposition: MEDIA_UPLOAD_DISPOSITION,
+} as const;
+
 export function isAllowedMediaType(type: string): type is AllowedMediaType {
   return (ALLOWED_MEDIA_TYPES as readonly string[]).includes(type);
+}
+
+export function buildMediaUploadHeaders(
+  contentType: AllowedMediaType,
+): Record<string, string> {
+  return {
+    "Content-Type": contentType,
+    "Content-Disposition": MEDIA_UPLOAD_DISPOSITION,
+  };
+}
+
+export function extractAndValidateMediaKeyFromUrl(url: string): string {
+  let parsed: URL;
+
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw Boom.badRequest("Invalid media URL");
+  }
+
+  if (parsed.hostname !== MEDIA_DOMAIN) {
+    throw Boom.badRequest("Invalid media URL host");
+  }
+
+  const key = parsed.pathname.replace(/^\//, "");
+
+  if (!isValidMediaObjectKey(key)) {
+    throw Boom.badRequest("Invalid media object key");
+  }
+
+  return key;
+}
+
+export async function validateUploadedMediaObject(
+  key: string,
+  expectedContentType: string,
+): Promise<void> {
+  if (!isAllowedMediaType(expectedContentType)) {
+    throw Boom.badRequest(
+      `Unsupported file type: ${expectedContentType}. Allowed types: ${ALLOWED_MEDIA_TYPES.join(
+        ", ",
+      )}`,
+    );
+  }
+
+  if (!isValidMediaObjectKey(key)) {
+    throw Boom.badRequest("Invalid media object key");
+  }
+
+  let head;
+
+  try {
+    head = await storageClient.send(
+      new HeadObjectCommand({
+        Bucket: MEDIA_BUCKET,
+        Key: key,
+      }),
+    );
+  } catch (error) {
+    log.error({ err: error, key }, "Uploaded media object not found");
+    throw Boom.badRequest("Uploaded file was not found in storage");
+  }
+
+  const storedContentType = head.ContentType?.split(";")[0]?.trim();
+
+  if (storedContentType !== expectedContentType) {
+    throw Boom.badRequest("Uploaded file content type does not match request");
+  }
+
+  const object = await storageClient.send(
+    new GetObjectCommand({
+      Bucket: MEDIA_BUCKET,
+      Key: key,
+      Range: "bytes=0-511",
+    }),
+  );
+
+  const bytes = Buffer.from(await object.Body!.transformToByteArray());
+
+  if (!matchesMagicBytes(bytes, expectedContentType)) {
+    throw Boom.badRequest("Uploaded file content is not a valid media file");
+  }
+}
+
+export async function validateUploadedMediaBatch(
+  items: { key: string; mimeType: string }[],
+): Promise<void> {
+  await Promise.all(
+    items.map((item) => validateUploadedMediaObject(item.key, item.mimeType)),
+  );
 }
 
 export const generatePresignedUrl = async (
@@ -32,13 +138,18 @@ export const generatePresignedUrl = async (
   }
 
   const uuid = uuidv4();
-  const extension = filename.split(".").pop() || "jpg";
+  const extension = extensionForContentType(contentType);
   const key = `${uuid}.${extension}`;
 
   const command = new PutObjectCommand({
     Bucket: MEDIA_BUCKET,
     Key: key,
     ContentType: contentType,
+    ContentDisposition: MEDIA_UPLOAD_DISPOSITION,
+    CacheControl: "private, no-store",
+    Metadata: {
+      "x-content-type-options": "nosniff",
+    },
   });
 
   const uploadUrl = await getSignedUrl(storageClient, command, {
@@ -46,8 +157,9 @@ export const generatePresignedUrl = async (
   });
 
   const fileUrl = `https://${MEDIA_DOMAIN}/${key}`;
+  const uploadHeaders = buildMediaUploadHeaders(contentType);
 
-  return { uploadUrl, fileUrl, key, id: uuid };
+  return { uploadUrl, fileUrl, key, id: uuid, uploadHeaders };
 };
 
 export const extractKeyFromUrl = (url: string): string => {

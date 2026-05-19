@@ -148,6 +148,7 @@ const config: ExpoConfig = {
         organization: "pin-mr",
       },
     ],
+    "./plugins/withDisableWebViewRemoteDebugging.js",
   ],
   extra: {
     eas: {

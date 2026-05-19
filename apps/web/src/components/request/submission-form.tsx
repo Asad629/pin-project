@@ -178,10 +178,14 @@ export function SubmissionForm({
       const presignedUrls = await presignedRes.json();
 
       await Promise.all(
-        presignedUrls.map(async (url: { uploadUrl: string }, i: number) => {
+        presignedUrls.map(
+          async (
+            url: { uploadUrl: string; uploadHeaders: Record<string, string> },
+            i: number,
+          ) => {
           const response = await fetch(url.uploadUrl, {
             method: "PUT",
-            headers: { "Content-Type": filesToUpload[i].type },
+            headers: url.uploadHeaders,
             body: filesToUpload[i],
           });
 
@@ -192,9 +196,16 @@ export function SubmissionForm({
       );
 
       const mapped = presignedUrls.map(
-        (u: { key: string; id: string }, i: number) => ({
-          id: u.id,
-          key: u.key,
+        (
+          u: {
+            key: string;
+            id: string;
+            fileUrl: string;
+            uploadHeaders: Record<string, string>;
+          },
+          i: number,
+        ) => ({
+          url: u.fileUrl,
           fileName: filesToUpload[i].name,
           mimeType: filesToUpload[i].type,
         }),

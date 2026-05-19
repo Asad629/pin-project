@@ -27,8 +27,8 @@
     "db:seed": "turbo run db:seed --filter=@pin/database",
     "db:studio": "turbo run db:studio --filter=@pin/database",
     "lint": "turbo run lint",
-    "test": "DATABASE_URL=${DATABASE_URL:-postgresql://dev:devpass@localhost:5432/pinpoint_test} turbo run test",
-    "test:watch": "DATABASE_URL=${DATABASE_URL:-postgresql://dev:devpass@localhost:5432/pinpoint_test} turbo run test:watch",
+    "test": "DATABASE_URL=${DATABASE_URL:-postgresql://postgres:12345678@localhost:5432/pinpoint} turbo run test",
+    "test:watch": "DATABASE_URL=${DATABASE_URL:-postgresql://postgres:12345678@localhost:5432/pinpoint} turbo run test:watch",
     "typecheck": "turbo run typecheck",
     "clean": "turbo run clean && rm -rf node_modules .turbo"
   },

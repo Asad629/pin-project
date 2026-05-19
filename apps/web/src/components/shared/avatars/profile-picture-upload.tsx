@@ -13,16 +13,12 @@ import { useAlert } from "@/hooks/use-alert";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/stores";
 import { getFullName } from "@/lib/utils";
+import type { MediaPresignedUrl } from "@pin/contracts/media";
 import type { UpdateUserRequest } from "@pin/contracts/users";
 import { Camera, Eye, Loader2, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 
 const AVATAR_COLOR = "#64748B";
-
-interface PresignedUrlResult {
-  uploadUrl: string;
-  key: string;
-}
 
 interface ProfilePictureUploadProps {
   userId: string;
@@ -78,7 +74,7 @@ export function ProfilePictureUpload({
 
     try {
       const presignedResponse = await api.post<{
-        data: PresignedUrlResult[];
+        data: MediaPresignedUrl[];
       }>("/media/presigned-urls", {
         files: [{ filename: file.name, contentType: file.type }],
       });
@@ -91,7 +87,7 @@ export function ProfilePictureUpload({
       const result = presignedResults[0];
       const uploadResponse = await fetch(result.uploadUrl, {
         method: "PUT",
-        headers: { "Content-Type": file.type },
+        headers: result.uploadHeaders,
         body: file,
       });
 

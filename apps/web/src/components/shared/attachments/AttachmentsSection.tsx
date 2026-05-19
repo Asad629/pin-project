@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useAlert } from "@/hooks/use-alert";
 import { api } from "@/lib/api";
 import type { Media } from "@pin/contracts/entities";
+import type { MediaPresignedUrl } from "@pin/contracts/media";
 import { allowedMediaTypeValues } from "@pin/contracts/media/values";
 import heic2any from "heic2any";
 import { File, ImagePlus, Loader2, Upload, X } from "lucide-react";
@@ -18,11 +19,6 @@ interface UploadingFile {
   type: string;
   url?: string;
   uploading: boolean;
-}
-
-interface PresignedUrlResult {
-  uploadUrl: string;
-  key: string;
 }
 
 const MEDIA_ACCEPT = allowedMediaTypeValues.join(",");
@@ -123,7 +119,7 @@ export function AttachmentsSection({
       } else {
         // Step 1: Get presigned URLs from backend
         const presignedResponse = await api.post<{
-          data: PresignedUrlResult[];
+          data: MediaPresignedUrl[];
         }>("/media/presigned-urls", {
           files: filesToUpload.map((file) => ({
             filename: file.name,
@@ -147,9 +143,7 @@ export function AttachmentsSection({
 
           const response = await fetch(result.uploadUrl, {
             method: "PUT",
-            headers: {
-              "Content-Type": file.type,
-            },
+            headers: result.uploadHeaders,
             body: file,
           });
 
