@@ -78,21 +78,27 @@ const DocumentsList = ({
     if (!permissions.granted) {
       return;
     }
+
     const directoryUri = permissions.directoryUri;
-    const tempUri = FileSystem.cacheDirectory + fileName;
-    await FileSystem.downloadAsync(url, tempUri);
-    const fileBase64 = await FileSystem.readAsStringAsync(tempUri, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
-    const newFileUri = await FileSystem.StorageAccessFramework.createFileAsync(
-      directoryUri,
-      fileName,
-      "application/octet-stream",
-    );
-    await FileSystem.writeAsStringAsync(newFileUri, fileBase64, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
-    toast.success("File saved");
+    const tempUri = `${FileSystem.cacheDirectory ?? ""}${fileName}`;
+
+    try {
+      await FileSystem.downloadAsync(url, tempUri);
+      const fileBase64 = await FileSystem.readAsStringAsync(tempUri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      const newFileUri = await FileSystem.StorageAccessFramework.createFileAsync(
+        directoryUri,
+        fileName,
+        "application/octet-stream",
+      );
+      await FileSystem.writeAsStringAsync(newFileUri, fileBase64, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      toast.success("File saved");
+    } finally {
+      await FileSystem.deleteAsync(tempUri, { idempotent: true });
+    }
   };
 
   const handleActionSelected = async (action: string, mediaId: string) => {

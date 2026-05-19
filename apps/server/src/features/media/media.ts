@@ -9,7 +9,11 @@ import {
 } from "@pin/contracts/media";
 import prisma from "@pin/database";
 import express from "express";
-import { generatePresignedUrl, getMediaReadUrl } from "./media-utils";
+import {
+  generatePresignedUrl,
+  getMediaReadUrl,
+  validateUploadedMediaBatch,
+} from "./media-utils";
 const router = express.Router();
 
 router
@@ -173,6 +177,13 @@ router
       if (!uploadedById) {
         throw Boom.unauthorized("User not authenticated");
       }
+
+      await validateUploadedMediaBatch(
+        media.map((m: { key: string; mimeType: string }) => ({
+          key: m.key,
+          mimeType: m.mimeType,
+        })),
+      );
 
       const mediaRecords = await prisma.media.createManyAndReturn({
         data: media.map(

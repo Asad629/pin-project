@@ -154,9 +154,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // Revoke refresh token on server
       const refreshToken = await SecureStore.getItemAsync("refreshToken");
+      const accessToken = await SecureStore.getItemAsync("accessToken");
       if (refreshToken) {
         try {
-          await logoutUser(refreshToken);
+          await logoutUser(refreshToken, accessToken ?? undefined);
         } catch (error) {
           console.warn("Failed to revoke refresh token:", error);
         }

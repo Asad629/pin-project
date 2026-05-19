@@ -25,20 +25,20 @@ function getSiteUrl() {
 interface GeneralQrDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  tenantCode: string;
+  publicSubmissionId: string;
   tenantName: string;
 }
 
 export function GeneralQrDialog({
   open,
   onOpenChange,
-  tenantCode,
+  publicSubmissionId,
   tenantName,
 }: GeneralQrDialogProps) {
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
-  const requestUrl = `${getSiteUrl()}/request/${tenantCode}`;
+  const requestUrl = `${getSiteUrl()}/request/${publicSubmissionId}`;
 
   useEffect(() => {
     if (!open) return;
@@ -91,7 +91,7 @@ export function GeneralQrDialog({
     ctx.fillText(tenantName, 300, 540);
 
     const link = document.createElement("a");
-    link.download = `qr-${tenantCode}-public-form.png`;
+    link.download = `qr-${publicSubmissionId}-public-form.png`;
     link.href = canvas.toDataURL("image/png");
     link.click();
   }

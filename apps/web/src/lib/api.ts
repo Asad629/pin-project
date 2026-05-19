@@ -18,6 +18,7 @@ const PUBLIC_AUTH_PATHS = [
   "/auth/select-tenant",
   "/auth/reset-password",
   "/auth/refresh",
+  "/auth/logout",
 ];
 
 function getHeaders(): HeadersInit {
@@ -312,6 +313,27 @@ export const api = {
     });
     if (!res.ok) throw createApiError(data, res.status);
     return data.data;
+  },
+
+  async logout(): Promise<void> {
+    const { accessToken, refreshToken, logout } = useAuthStore.getState();
+
+    if (refreshToken) {
+      try {
+        await fetch(`${API_URL}/auth/logout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            refreshToken,
+            ...(accessToken ? { accessToken } : {}),
+          }),
+        });
+      } catch {
+        // Local session cleanup should still proceed if revocation fails.
+      }
+    }
+
+    logout();
   },
 
   async resendWelcomeEmail(userId: string) {

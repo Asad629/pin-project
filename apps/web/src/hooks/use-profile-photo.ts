@@ -5,13 +5,9 @@ import { useAlert } from "@/hooks/use-alert";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/stores";
 import type { User } from "@pin/contracts/entities";
+import type { MediaPresignedUrl } from "@pin/contracts/media";
 import type { UpdateUserRequest } from "@pin/contracts/users";
 import { useRef, useState } from "react";
-
-interface PresignedUrlResult {
-  uploadUrl: string;
-  key: string;
-}
 
 export function useProfilePhoto(user: User | null) {
   const [isUploading, setIsUploading] = useState(false);
@@ -33,7 +29,7 @@ export function useProfilePhoto(user: User | null) {
 
     try {
       const presignedResponse = await api.post<{
-        data: PresignedUrlResult[];
+        data: MediaPresignedUrl[];
       }>("/media/presigned-urls", {
         files: [{ filename: file.name, contentType: file.type }],
       });
@@ -46,7 +42,7 @@ export function useProfilePhoto(user: User | null) {
       const result = presignedResults[0];
       const uploadResponse = await fetch(result.uploadUrl, {
         method: "PUT",
-        headers: { "Content-Type": file.type },
+        headers: result.uploadHeaders,
         body: file,
       });
 

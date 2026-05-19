@@ -393,6 +393,56 @@ describe("POST /refresh", () => {
   });
 });
 
+describe("POST /auth/logout", () => {
+  it("revokes the access token immediately and deletes the refresh token", async () => {
+    const email = trackAuthTestEmail(`logout_${Date.now()}@pin.com`);
+    await prisma.user.create({
+      data: {
+        firstName: "Logout",
+        lastName: "Test",
+        email,
+        roleId: userRoleId,
+        tenantId: SEED.TENANT_ID,
+        credentials: {
+          create: {
+            password: await hashPassword(SEED.PASSWORD),
+            tenantId: SEED.TENANT_ID,
+          },
+        },
+      },
+    });
+
+    const login = await request(testApp).post("/api/v1/auth/login/email").send({
+      email,
+      password: SEED.PASSWORD,
+    });
+    expect(login.status).toBe(200);
+
+    const { accessToken, refreshToken } = login.body.data;
+
+    const meBefore = await request(testApp)
+      .get("/api/v1/auth/me")
+      .set("Authorization", `Bearer ${accessToken}`);
+    expect(meBefore.status).toBe(200);
+
+    const logout = await request(testApp)
+      .post("/api/v1/auth/logout")
+      .send({ refreshToken, accessToken });
+    expect(logout.status).toBe(200);
+
+    const meAfter = await request(testApp)
+      .get("/api/v1/auth/me")
+      .set("Authorization", `Bearer ${accessToken}`);
+    expect(meAfter.status).toBe(401);
+    expect(meAfter.text).toContain("Token revoked");
+
+    const refreshAfter = await request(testApp)
+      .post("/api/v1/auth/refresh")
+      .send({ refreshToken });
+    expect(refreshAfter.status).toBe(401);
+  });
+});
+
 describe("server-side role authorization", () => {
   it("should apply database role permission changes on the next request", async () => {
     const namePrefix = `Stale Permission Test ${Date.now()}`;

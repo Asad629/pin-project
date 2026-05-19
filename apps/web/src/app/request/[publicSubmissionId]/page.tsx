@@ -2,13 +2,14 @@
 
 import { ConfirmationView } from "@/components/request/confirmation-view";
 import { SubmissionForm } from "@/components/request/submission-form";
+import { isPublicSubmissionId } from "@pin/contracts/public-pins";
 import { use, useEffect, useState } from "react";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api/v1";
 
 interface RequestPageProps {
-  params: Promise<{ tenantCode: string }>;
+  params: Promise<{ publicSubmissionId: string }>;
   searchParams: Promise<{ loc?: string }>;
 }
 
@@ -22,18 +23,23 @@ export default function RequestPage({
   params,
   searchParams,
 }: RequestPageProps) {
-  const { tenantCode } = use(params);
+  const { publicSubmissionId } = use(params);
   const { loc } = use(searchParams);
   const [result, setResult] = useState<SubmissionResult | null>(null);
   const [tenantValid, setTenantValid] = useState<boolean | null>(null);
 
   useEffect(() => {
+    if (!isPublicSubmissionId(publicSubmissionId)) {
+      setTenantValid(false);
+      return;
+    }
+
     fetch(
-      `${API_URL}/public/${encodeURIComponent(tenantCode)}/locations?search=`,
+      `${API_URL}/public/${encodeURIComponent(publicSubmissionId)}/locations?search=`,
     )
       .then((res) => setTenantValid(res.ok))
       .catch(() => setTenantValid(false));
-  }, [tenantCode]);
+  }, [publicSubmissionId]);
 
   if (tenantValid === null) {
     return (
@@ -62,7 +68,7 @@ export default function RequestPage({
 
   return (
     <SubmissionForm
-      tenantCode={tenantCode}
+      publicSubmissionId={publicSubmissionId}
       locationId={loc}
       onSuccess={setResult}
     />

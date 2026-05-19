@@ -2,7 +2,12 @@ import {
   enqueueExternalReporterEmail,
   formatExternalReporterTimestamp,
 } from "@/features/external-emails";
-import { generatePresignedUrl } from "@/features/media/media-utils";
+import {
+  extractAndValidateMediaKeyFromUrl,
+  generatePresignedUrl,
+  validateUploadedMediaObject,
+} from "@/features/media/media-utils";
+import { allowedMediaTypeSchema } from "@pin/contracts/media";
 import { create as createPin } from "@/features/pins/services/crud";
 import { getTenant, getTenantId } from "@/lib/tenantContext";
 import { log } from "@/middleware/logger";
@@ -83,9 +88,29 @@ export async function createPublicPin(input: CreatePublicPinInput) {
 
   let mediaIds: string[] = [];
   if (input.files && input.files.length > 0) {
+    const validatedFiles = await Promise.all(
+      input.files.map(async (file) => {
+        const parsedMimeType = allowedMediaTypeSchema.safeParse(file.mimeType);
+        if (!parsedMimeType.success) {
+          throw Boom.badRequest("Unsupported file type");
+        }
+
+        const key = extractAndValidateMediaKeyFromUrl(file.url);
+        await validateUploadedMediaObject(key, parsedMimeType.data);
+
+        return {
+          url: file.url,
+          key,
+          fileName: file.fileName,
+          mimeType: parsedMimeType.data,
+        };
+      }),
+    );
+
     const mediaRecords = await prisma.media.createManyAndReturn({
-      data: input.files.map((f) => ({
+      data: validatedFiles.map((f) => ({
         url: f.url,
+        key: f.key,
         fileName: f.fileName,
         fileSize: 0,
         mimeType: f.mimeType,

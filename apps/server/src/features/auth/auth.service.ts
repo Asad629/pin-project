@@ -24,6 +24,10 @@ import prisma, { unscopedPrisma } from "@pin/database";
 import { Prisma } from "@pin/database/generated/client";
 import safeCompare from "safe-compare";
 import {
+  bindRefreshTokenToAccessJti,
+  revokeAccessJtiForRefreshToken,
+} from "@/lib/auth/token-revocation";
+import {
   generateResetCode,
   generateTenantSelectionToken,
   generateTokens,
@@ -32,6 +36,8 @@ import {
   hashPassword,
   hashToken,
   normalizeEmail,
+  REFRESH_TOKEN_EXPIRY_SECONDS,
+  runDummyPasswordVerify,
   verifyPassword,
   verifyRefreshToken,
   verifyTenantSelectionToken,
@@ -80,6 +86,7 @@ function formatAuthenticatedTenantResponse(tenant: any) {
   return {
     id: tenant.id,
     code: tenant.code,
+    publicSubmissionId: tenant.publicSubmissionId,
     name: tenant.name,
     logoUrl: tenant.logoUrl,
     timezone: tenant.timezone,
@@ -119,7 +126,7 @@ async function issueTokensForUser(user: any) {
   const tenant = await getActiveTenantForSession(user.tenantId);
 
   return runWithTenant(tenant, async () => {
-    const { accessToken, refreshToken } = generateTokens({
+    const { accessToken, refreshToken, accessJti } = generateTokens({
       id: user.id,
       tenantId: user.tenantId as string,
       roleId: user.roleId,
@@ -135,6 +142,12 @@ async function issueTokensForUser(user: any) {
         tenantId: user.tenantId,
       },
     });
+
+    await bindRefreshTokenToAccessJti(
+      refreshToken,
+      accessJti,
+      REFRESH_TOKEN_EXPIRY_SECONDS,
+    );
 
     return {
       accessToken,
@@ -276,6 +289,8 @@ export async function switchTenant(
   if (!targetUser) {
     throw Boom.forbidden("Selected facility is not available.");
   }
+
+  await revokeAccessJtiForRefreshToken(refreshToken);
 
   await unscopedPrisma.refreshToken.delete({
     where: { id: storedToken.id },
@@ -434,6 +449,7 @@ export async function loginWithEmail(email: string, password: string) {
   });
 
   if (users.length === 0) {
+    await runDummyPasswordVerify(password);
     throw Boom.unauthorized("Invalid email or password.");
   }
 
@@ -448,8 +464,10 @@ export async function loginWithEmail(email: string, password: string) {
 
   const validUsers = [];
   let matchedPasswordHash: string | null = null;
+  let performedPasswordVerify = false;
   for (const user of users) {
     if (!user.credentials?.password) continue;
+    performedPasswordVerify = true;
     const isValid = await verifyPassword(password, user.credentials.password);
     if (isValid) {
       matchedPasswordHash ??= user.credentials.password;
@@ -458,6 +476,9 @@ export async function loginWithEmail(email: string, password: string) {
   }
 
   if (validUsers.length === 0) {
+    if (!performedPasswordVerify) {
+      await runDummyPasswordVerify(password);
+    }
     throw Boom.unauthorized("Invalid email or password.");
   }
 
@@ -679,6 +700,8 @@ export async function refreshTokens(refreshToken: string) {
     throw Boom.unauthorized("Invalid or expired refresh token.");
   }
 
+  await revokeAccessJtiForRefreshToken(refreshToken);
+
   await unscopedPrisma.refreshToken.delete({
     where: { id: storedToken.id },
   });
@@ -709,7 +732,9 @@ export async function getCurrentUser(userId: string) {
   };
 }
 
-export async function logout(refreshToken: string) {
+export async function logout(refreshToken: string, accessToken?: string) {
+  await revokeAccessJtiForRefreshToken(refreshToken, accessToken);
+
   await unscopedPrisma.refreshToken.deleteMany({
     where: { token: hashToken(refreshToken) },
   });

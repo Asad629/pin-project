@@ -19,10 +19,10 @@ export const publicMediaPresignedUrlsRequestSchema = z.object({
 });
 
 export const createMediaRecordSchema = z.object({
-  key: z.string(),
-  fileName: z.string(),
-  fileSize: z.number(),
-  mimeType: z.string(),
+  key: z.string().min(1),
+  fileName: z.string().min(1),
+  fileSize: z.number().nonnegative(),
+  mimeType: allowedMediaTypeSchema,
 });
 
 export const createMediaRecordsRequestSchema = z.object({
@@ -46,6 +46,7 @@ export type MediaPresignedUrl = {
   fileUrl: string;
   key: string;
   id: string;
+  uploadHeaders: Record<string, string>;
 };
 export type CreateMediaRecord = z.infer<typeof createMediaRecordSchema>;
 export type CreateMediaRecordsRequest = z.infer<

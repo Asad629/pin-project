@@ -80,6 +80,23 @@ export const authenticatedRouteLimiter = rateLimit({
   },
 });
 
+export const analyticsLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  store: createRedisStore("analytics"),
+  keyGenerator: (req) => {
+    const userId = (req as Request & { user?: { id?: string } }).user?.id;
+    return userId ? `user:${userId}` : getClientIp(req);
+  },
+  message: {
+    statusCode: 429,
+    error: "Too Many Requests",
+    message: "Too many analytics requests, please try again shortly",
+  },
+});
+
 export const platformLoginLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 5,

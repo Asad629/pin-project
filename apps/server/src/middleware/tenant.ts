@@ -1,3 +1,4 @@
+import { isPublicSubmissionId } from "@pin/contracts/public-pins";
 import { runWithTenant } from "@/lib/tenantContext";
 import Boom from "@hapi/boom";
 import prisma from "@pin/database";
@@ -6,11 +7,11 @@ import { log } from "./logger";
 
 const PUBLIC_TENANT_PREFIX = "/api/v1/public/";
 
-function extractPublicTenantCode(path: string): string | null {
+function extractPublicPathSegment(path: string): string | null {
   if (!path.startsWith(PUBLIC_TENANT_PREFIX)) return null;
   const rest = path.slice(PUBLIC_TENANT_PREFIX.length);
-  const [tenantCode] = rest.split("/");
-  return tenantCode ? decodeURIComponent(tenantCode) : null;
+  const [segment] = rest.split("/");
+  return segment ? decodeURIComponent(segment) : null;
 }
 
 export async function tenantMiddleware(
@@ -18,22 +19,26 @@ export async function tenantMiddleware(
   _res: Response,
   next: NextFunction,
 ) {
-  const tenantCode = extractPublicTenantCode(req.path);
-
-  if (!tenantCode) {
+  if (!req.path.startsWith(PUBLIC_TENANT_PREFIX)) {
     return next();
+  }
+
+  const segment = extractPublicPathSegment(req.path);
+
+  if (!segment || !isPublicSubmissionId(segment)) {
+    return next(Boom.notFound("Not found"));
   }
 
   try {
     const tenant = await prisma.tenant.findFirst({
       where: {
-        code: { equals: tenantCode, mode: "insensitive" },
+        publicSubmissionId: segment,
         active: true,
       },
     });
 
     if (!tenant) {
-      return next(Boom.notFound("Tenant not found"));
+      return next(Boom.notFound("Not found"));
     }
 
     runWithTenant(tenant, () => next());

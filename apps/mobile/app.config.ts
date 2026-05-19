@@ -63,6 +63,10 @@ const config: ExpoConfig = {
       "FOREGROUND_SERVICE",
       "POST_NOTIFICATIONS",
     ],
+    blockedPermissions: [
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+    ],
     versionCode: 9,
     intentFilters: [
       {
@@ -97,6 +101,7 @@ const config: ExpoConfig = {
           targetSdkVersion: 35,
           buildToolsVersion: "35.0.0",
           buildArchs: ["armeabi-v7a", "arm64-v8a"],
+          allowBackup: false,
         },
       },
     ],
@@ -126,7 +131,12 @@ const config: ExpoConfig = {
           "$(PRODUCT_NAME) uses your location to show your position on the map, help you find nearby issues, report issues at your current location, and provide navigation within the premises.",
       },
     ],
-    "expo-secure-store",
+    [
+      "expo-secure-store",
+      {
+        configureAndroidBackup: true,
+      },
+    ],
     "expo-video",
     "@react-native-community/datetimepicker",
     "expo-image",
@@ -138,6 +148,7 @@ const config: ExpoConfig = {
         organization: "pin-mr",
       },
     ],
+    "./plugins/withDisableWebViewRemoteDebugging.js",
   ],
   extra: {
     eas: {

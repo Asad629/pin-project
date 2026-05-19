@@ -30,8 +30,18 @@ const searchLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+const publicRouterLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: "Too many requests. Please try again later.",
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+router.use(publicRouterLimiter);
+
 router.post(
-  "/:tenantCode/pins",
+  "/:publicSubmissionId/pins",
   submitLimiter,
   validate(createPublicPinSchema),
   async (req, res, next) => {
@@ -52,7 +62,10 @@ router.post(
   },
 );
 
-router.get("/:tenantCode/locations", searchLimiter, async (req, res, next) => {
+router.get(
+  "/:publicSubmissionId/locations",
+  searchLimiter,
+  async (req, res, next) => {
   try {
     const query = typeof req.query.search === "string" ? req.query.search : "";
     const result = await searchPublicLocations(query);
@@ -63,7 +76,7 @@ router.get("/:tenantCode/locations", searchLimiter, async (req, res, next) => {
 });
 
 router.get(
-  "/:tenantCode/locations/:id",
+  "/:publicSubmissionId/locations/:id",
   searchLimiter,
   async (req, res, next) => {
     try {
@@ -76,7 +89,7 @@ router.get(
 );
 
 router.post(
-  "/:tenantCode/media/presigned-urls",
+  "/:publicSubmissionId/media/presigned-urls",
   submitLimiter,
   validate(publicPresignedUrlsSchema),
   async (req, res, next) => {

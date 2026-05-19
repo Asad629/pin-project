@@ -10,10 +10,22 @@ vi.mock("ioredis", async (importOriginal) => {
   const actual = await importOriginal<typeof import("ioredis")>();
 
   class MockRedis {
-    get = vi.fn().mockResolvedValue(null);
-    set = vi.fn().mockResolvedValue("OK");
-    setex = vi.fn().mockResolvedValue("OK");
-    del = vi.fn().mockResolvedValue(1);
+    #store = new Map<string, string>();
+
+    get = vi.fn(async (key: string) => this.#store.get(key) ?? null);
+    set = vi.fn(async (key: string, value: string) => {
+      this.#store.set(key, value);
+      return "OK";
+    });
+    setex = vi.fn(async (key: string, _ttl: number, value: string) => {
+      this.#store.set(key, value);
+      return "OK";
+    });
+    del = vi.fn(async (key: string) => {
+      this.#store.delete(key);
+      return 1;
+    });
+    exists = vi.fn(async (key: string) => (this.#store.has(key) ? 1 : 0));
     on = vi.fn();
     connect = vi.fn().mockResolvedValue(undefined);
     quit = vi.fn().mockResolvedValue("OK");

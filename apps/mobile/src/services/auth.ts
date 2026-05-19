@@ -152,9 +152,15 @@ export const getCurrentSession = async (): Promise<{
   }
 };
 
-export const logoutUser = async (refreshToken: string): Promise<void> => {
+export const logoutUser = async (
+  refreshToken: string,
+  accessToken?: string,
+): Promise<void> => {
   try {
-    await apiClient.post("/api/v1/auth/logout", { refreshToken });
+    await apiClient.post("/api/v1/auth/logout", {
+      refreshToken,
+      ...(accessToken ? { accessToken } : {}),
+    });
   } catch (error) {
     console.error("Failed to logout user:", error);
   }
